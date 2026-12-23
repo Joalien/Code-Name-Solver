@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e3e9ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#131b21" media="(prefers-color-scheme: dark)">
+<title>Maître-Espion</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<main>
+  <div class="row between">
+    <h1 data-i18n="title"></h1>
+    <select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select>
+  </div>
+  <div class="row team" role="group" data-i18n-label="team">
+    <button data-team="B" data-i18n="B"></button><button data-team="R" data-i18n="R"></button>
+  </div>
+  <div class="photos">
+    <label class="photo" id="lblWords"><b data-i18n="photoWords"></b><span data-i18n="photoWordsSub"></span><input type="file" accept="image/*" id="inWords"></label>
+    <label class="photo" id="lblKey"><b data-i18n="photoKey"></b><span data-i18n="photoKeySub"></span><input type="file" accept="image/*" id="inKey"></label>
+  </div>
+  <p class="small" id="info"></p>
+  <div id="board"></div>
+  <p class="small" id="counts"></p>
+  <div class="row">
+    <button id="rotBtn" data-i18n="rotate"></button>
+    <button id="editBtn" data-i18n="edit"></button>
+  </div>
+  <h2 data-i18n="clues"></h2>
+  <div class="row bold" role="group" data-i18n-label="style">
+    <button data-bold="low" data-i18n="low"></button><button data-bold="mid" data-i18n="mid"></button><button data-bold="high" data-i18n="high"></button>
+  </div>
+  <p id="status" role="status" class="small" hidden></p>
+  <progress id="bar" max="1" value="0" hidden></progress>
+  <section id="clues" data-i18n-label="clues"></section>
+  <button id="moreBtn" data-i18n="more" hidden></button>
+  <footer class="small">
+    <button id="installBtn" data-i18n="install" hidden></button>
+    <p id="installHelp" data-i18n="installHelp"></p>
+    <p data-i18n="scale"></p>
+    <p><span data-i18n="sources"></span> <a href="https://github.com/commonsense/conceptnet-numberbatch">ConceptNet Numberbatch</a> (CC BY-SA 4.0), <a href="http://www.lexique.org">Lexique 3</a>, <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>, <a href="https://wordnet.princeton.edu">WordNet</a>. <span data-i18n="unofficial"></span></p>
+  </footer>
+</main>
+
+<dialog id="framer" aria-labelledby="frameTitle"><div>
+  <h2 id="frameTitle"></h2>
+  <p class="small" data-i18n="frameHelp"></p>
+  <div><canvas></canvas></div>
+  <form method="dialog" class="row"><button value="ok" data-i18n="read"></button><button value="cancel" data-i18n="cancel"></button></form>
+</div></dialog>
+
+<dialog id="dlg"><form method="dialog">
+  <h2 data-i18n="fixTitle"></h2>
+  <label><span data-i18n="word"></span><input type="text" id="dWord" autocomplete="off" maxlength="30"></label>
+  <div class="swatches" role="radiogroup" data-i18n-label="color">
+    <label style="background:var(--blue)"><input type="radio" name="col" value="B"><span data-i18n="B"></span></label>
+    <label style="background:var(--red)"><input type="radio" name="col" value="R"><span data-i18n="R"></span></label>
+    <label style="background:var(--neutral);color:var(--on-neutral)"><input type="radio" name="col" value="N"><span data-i18n="N"></span></label>
+    <label style="background:var(--black)"><input type="radio" name="col" value="X"><span data-i18n="X"></span></label>
+  </div>
+  <div class="row"><button value="ok" data-i18n="save"></button><button value="cancel" data-i18n="cancel"></button></div>
+</form></dialog>
+<script type="module" src="/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "maitre-espion",
+  "compatibility_date": "2026-10-09",
+  "workers_dev": true,
+  // Site entièrement statique : tout le calcul se fait sur le téléphone.
+  "assets": { "directory": "./public" }
+}
