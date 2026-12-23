@@ -9,7 +9,7 @@ const srv = createServer((q, r) => {
   if (!existsSync(f)) return r.writeHead(404).end();
   r.writeHead(200, { "content-type": TYPE[f.split(".").pop()] ?? "application/octet-stream" }).end(readFileSync(f));
 }).listen(0);
-const url = "http://localhost:" + srv.address().port;
+const url = process.argv[3] ?? "http://localhost:" + srv.address().port;   // 2e argument : tester un site déployé
 const cache = homedir() + "/.cache/ms-playwright/", dir = readdirSync(cache).find(d => /^chromium-/.test(d));
 const exe = ["chrome-linux64/chrome", "chrome-linux/chrome"].map(p => cache + dir + "/" + p).find(existsSync);
 const browser = await chromium.launch({ executablePath: exe });
