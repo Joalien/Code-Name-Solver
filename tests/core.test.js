@@ -9,7 +9,7 @@ import { squareToQuad } from "../public/vision/warp.js";
 import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "../public/ui/i18n.js";
 
-const load = l => { const b = readFileSync(`public/lex/${l}.bin`); return new Lexicon(JSON.parse(readFileSync(`public/lex/${l}.json`)), new Int8Array(b.buffer, b.byteOffset, b.length)) };
+const load = l => { const b = readFileSync(`public/lex/4/${l}.bin`); return new Lexicon(JSON.parse(readFileSync(`public/lex/4/${l}.json`)), new Int8Array(b.buffer, b.byteOffset, b.length)) };
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
 
 test("un indice de la même famille qu'un mot du plateau est refusé", () => {
