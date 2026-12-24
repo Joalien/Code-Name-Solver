@@ -1,7 +1,7 @@
 """Construit public/lex/<version>/<langue>.json (vocabulaire) et .bin (vecteurs int8, 300 dim).
 
-python3 tools/build_lex.py fr data/nb_fr.txt data/lexique.tsv public/lex/6
-python3 tools/build_lex.py en data/nb_en.txt data/en_50k.txt data/wn/dict public/lex/6
+python3 tools/build_lex.py fr data/nb_fr.txt data/lexique.tsv public/lex/7
+python3 tools/build_lex.py en data/nb_en.txt data/en_50k.txt data/wn/dict public/lex/7
 """
 import csv, json, sys, unicodedata
 import numpy as np

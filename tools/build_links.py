@@ -1,6 +1,6 @@
 """Ajoute à la base française les associations de JeuxDeMots (public/lex/<version>/fr.links.bin) et ses expressions.
 
-python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv public/lex/6
+python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv public/lex/7
 
 r11.tsv : la relation « r_locution » (…-LEXICALNET-JEUXDEMOTS-R11.txt.zip), convertie en UTF-8.
 
@@ -36,6 +36,8 @@ with open(f"{folder}/fr.links.bin", "wb") as f:
 # Expressions : MASQUE et SKI se rejoignent par « masque de ski ». On garde celles qui unissent deux mots de la base, sans plus.
 SMALL = set("""de du des d l le la les un une à au aux en et sur sous dans par pour avec sans son sa ses mon ma mes ton ta notre votre leur ce cette
 être avoir faire se s qui que ne pas plus très tout toute tous petit petite grand grande gros grosse bon bonne mauvais nouveau nouvelle vieux vieille premier première""".split())
+# Expressions déplacées dans un jeu de société, repérées par le début d'un de leurs mots.
+CRUDE = re.compile(r"(?<![a-zà-ÿ])(prostitu|put(e|ain)|fille en carte|femme en carte|bordel|cul(?![a-zà-ÿ])|couill|bite|chatte|baise|sexe|sexuel|porn|viol(?!on|et|en)|nègre|pédé|pénis|vagin|sperme|merde|chi(er|otte)|pisse|suce|branl|nichon|salope|con(ne|nard|nasse)?(?![a-zà-ÿ]))")
 KEPT, STRONG = 50, 45
 def known(t):
     return next((ix[x] for x in (t, t[:-1] if t[-1] in "sx" else t, t[:-3] + "al" if t.endswith("aux") else t) if x in ix), None)
@@ -48,6 +50,7 @@ with open(locutions, encoding="utf-8", errors="replace") as f:
         except ValueError: continue
         text = html.unescape(p[1]).strip()
         if w < STRONG or not text[:1].islower() or len(text) > 32 or not re.fullmatch(r"[a-zà-ÿœæ' -]+", text): continue
+        if CRUDE.search(text): continue
         parts = [t for t in re.split(r"[ '-]+", text) if t and t not in SMALL]
         if len(parts) != 2: continue
         a, b = map(known, parts)
