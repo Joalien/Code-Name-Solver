@@ -26,7 +26,7 @@ boxes.forEach(b => b.onchange = () => setSounds(b.checked));
 
 // ---------- Langue et base de mots ----------
 // La version est dans l'adresse : pendant une mise en ligne, un téléphone ne peut pas garder l'ancienne base sous le nouveau nom.
-const LEX = "/lex/8";
+const LEX = "/lex/9";
 let current = null;
 async function setLang(lang) {
   current = lang; lexicon = null;

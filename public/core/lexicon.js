@@ -4,6 +4,7 @@ const SENSE = .75, SOUND = .6, DOUBLE = .9, VERB = .7;      // part gardée quan
 const ALONE = .85, AGREE = .15;       // part gardée d'un lien calculé que les joueurs n'ont pas donné ; renfort quand ils sont d'accord
 const BRIDGE = .42;                    // part transmise par une expression (MASQUE → « masque de ski » → HIVER)
 const HOPE = .6;                       // un tel rebond suffit à faire un piège, mais ne compte qu'en partie pour un mot visé
+const MANY = 65536;                    // plus que le nombre de sens d'un mot : EAU figure dans des centaines d'expressions
 const CIRCLE = 45, TIE = .33;       // voisins examinés pour séparer les sens, et proximité qui les réunit
 
 // Base de proximité : un vecteur par mot, comparé par cosinus (0 = sans rapport, 100 = identique).
@@ -19,6 +20,7 @@ export class Lexicon {
     this.exact = new Map(mots.map((w, i) => [w, i])); this.doubles = new Map();
     doubles.forEach(([i, via], n) => this.doubles.set(i, [...this.doubles.get(i) ?? [], { vector: this.vector(mots.length + n), ...(norm(via) === norm(mots[i]) ? { share: DOUBLE, kind: "spelling" } : { share: VERB, kind: "verb" }), via, id: this.exact.get(via) }]));
     this.clues = mots.map((_, i) => i).filter(i => indices[i] === "1");
+    this.others = mots.map((_, i) => i).filter(i => indices[i] !== "1");
     this.clueAt = new Map(this.clues.map((i, n) => [i, n]));
     this.expressions = new Map();
     for (const [a, b, force, text] of expressions) for (const [x, y] of [[a, b], [b, a]]) {
@@ -38,6 +40,11 @@ export class Lexicon {
     const clue = new Uint16Array(buffer, 2 * n, total), force = new Uint8Array(buffer, 2 * n + 2 * total, total);
     let at = 0;
     this.played = Array.from(sizes, size => { const row = { clue: clue.subarray(at, at + size), force: force.subarray(at, at + size) }; at += size; return row });
+  }
+  // Parcourt les indices liés à un mot ; les rangs suivants sont des mots qui ne servent qu'à expliquer.
+  eachClue(id, visit) {
+    const { clue, force } = this.played[id];
+    for (let j = 0; j < clue.length; j++) if (clue[j] < this.clues.length) visit(clue[j], force[j]);
   }
   vector(i) { return this.v.subarray(i * this.dim, (i + 1) * this.dim) }
   near(a, b) { return Math.max(0, 100 * dot(this.vector(a), this.vector(b))) }
@@ -69,12 +76,12 @@ export class Lexicon {
     const key = id + (this.sounds ? "♪" : "");
     let row = this.links.get(key);
     if (!row) {
-      const senses = this.senses(id).filter(s => this.sounds || !s.sound), score = new Float32Array(this.clues.length), via = new Uint16Array(this.clues.length);
+      const senses = this.senses(id).filter(s => this.sounds || !s.sound), score = new Float32Array(this.clues.length), via = new Uint32Array(this.clues.length);
       this.clues.forEach((c, n) => {
         [{ vector: this.vector(c), share: 1 }, ...this.doubles.get(c) ?? []].forEach((v, m) => senses.forEach((s, k) => {
           if (!s.vector) return;
           const x = 100 * s.share * v.share * dot(s.vector, v.vector);
-          if (x > score[n]) { score[n] = x; via[n] = m * 256 + k }
+          if (x > score[n]) { score[n] = x; via[n] = m * MANY + k }
         }));
       });
       const byPlayers = this.played ? this.addPlayed(senses, score, via) : null;
@@ -89,7 +96,7 @@ export class Lexicon {
     const offer = (n, x, k) => { if (x > force[n]) { force[n] = x; by[n] = k } };
     senses.forEach(({ id, share, force: own }, k) => {
       if (id === undefined) return;
-      if (!own) { const row = this.played[id]; row.clue.forEach((n, j) => offer(n, share * row.force[j], k)) }
+      if (!own) this.eachClue(id, (n, x) => offer(n, share * x, k));
       else if (this.clueAt.has(id)) offer(this.clueAt.get(id), own, k);
     });
     for (let n = 0; n < score.length; n++) {
@@ -104,8 +111,7 @@ export class Lexicon {
     const force = new Float32Array(size), via = new Uint16Array(size);
     senses.forEach(({ id, share, force: own }, k) => {
       if (!own || this.vague.has(id)) return;
-      const row = this.played[id];
-      row.clue.forEach((n, j) => { const x = share * row.force[j]; if (x > force[n]) { force[n] = x; via[n] = k } });
+      this.eachClue(id, (n, own) => { const x = share * own; if (x > force[n]) { force[n] = x; via[n] = k } });
     });
     return { force, via };
   }
@@ -115,7 +121,7 @@ export class Lexicon {
   linkAt(row, n, wary) {
     const bounce = (row.bounce?.force[n] ?? 0) * (wary ? 1 : HOPE);
     if (bounce > row.score[n]) { const { via, id } = row.senses[row.bounce.via[n]]; return { s: bounce, via, kind: "bounce", partner: this.words[id], clueVia: null, players: 1 } }
-    const { via, sound, kind } = row.senses[row.via[n] % 256], m = Math.floor(row.via[n] / 256);
+    const { via, sound, kind } = row.senses[row.via[n] % MANY], m = Math.floor(row.via[n] / MANY);
     return { s: row.score[n], via, sound, kind, players: row.byPlayers?.[n] ?? 0, clueVia: m ? this.doubles.get(this.clues[n])[m - 1].via : null };
   }
 
@@ -124,7 +130,7 @@ export class Lexicon {
     const both = [];
     if (this.played) {
       const near = new Map(); this.played[a].clue.forEach((n, j) => near.set(n, this.played[a].force[j]));
-      this.played[b].clue.forEach((n, j) => { if (near.has(n)) both.push([this.clues[n], Math.min(near.get(n), this.played[b].force[j])]) });
+      this.played[b].clue.forEach((n, j) => { if (near.has(n)) both.push([this.clues[n] ?? this.others[n - this.clues.length], Math.min(near.get(n), this.played[b].force[j])]) });
     } else for (const i of this.clues) { const s = Math.min(this.near(a, i), this.near(b, i)); if (s > 25) both.push([i, s]) }
     const kept = [];
     for (const [i] of both.filter(([i]) => !this.vague.has(i)).sort((x, y) => y[1] - x[1])) {

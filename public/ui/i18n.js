@@ -1,6 +1,7 @@
 export const LANGS = ["fr", "en"];
 const TEXT = {
   fr: {
+    draw: "Plateau au hasard", back: "Reprendre ma partie", drawn: "Plateau tiré au hasard. Appuie encore pour en changer.",
     updateReady: "Nouvelle version disponible", updateHelp: "Touche ici pour l'utiliser. Ta partie est gardée.", version: d => `Version du ${d}`,
     why: {
       trap: "Piège :", often: "souvent associés par les joueurs", some: "associés par des joueurs", few: "rarement associés par les joueurs, lien fragile",
@@ -39,6 +40,7 @@ const TEXT = {
     reading: "Lecture des mots…", badPhoto: "Cette photo ne peut pas être ouverte. Essaie en JPEG ou PNG.", readFailed: "La lecture a échoué. Vérifie ta connexion, puis reprends la photo.",
   },
   en: {
+    draw: "Random board", back: "Back to my game", drawn: "Random board. Press again for another one.",
     updateReady: "New version available", updateHelp: "Tap here to use it. Your game is kept.", version: d => `Version of ${d}`,
     why: {
       trap: "Trap:", often: "often linked by players", some: "linked by players", few: "rarely linked by players, a fragile link",

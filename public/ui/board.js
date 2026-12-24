@@ -1,4 +1,5 @@
 import { BOLD, countColors, norm, rotate } from "../core/rules.js";
+import { drawBoard } from "../core/draw.js";
 import { locateKey, readColors } from "../vision/colors.js";
 import { splitQuad } from "../vision/warp.js";
 import { readBoard, readWords } from "../vision/words.js";
@@ -7,7 +8,7 @@ import { framePhoto } from "./framer.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "./i18n.js";
 
 // Onglet Plateau : photos, 25 cartes, indices.
-const KEY = "code-name-solver";
+const KEY = "code-name-solver", REAL = "code-name-solver-real";
 const example = lang => ({ example: true, lang, team: "B", bold: "mid", words: EXAMPLE_WORDS[lang].split(","), colors: [..."NRBNBBRRNBRBBNBRBRNXNBRRN"], out: Array(25).fill(false) });
 
 const complete = s => LANGS.includes(s?.lang) && [s.words, s.colors, s.out].every(a => a?.length === 25);
@@ -60,7 +61,8 @@ function render() {
   });
   const press = (attr, value) => document.querySelectorAll(`[data-${attr}]`).forEach(b => b.setAttribute("aria-pressed", b.dataset[attr] === value));
   press("team", state.team); press("bold", state.bold);
-  $("info").textContent = editing ? t.hintEdit : state.example ? t.example : t.hintReveal;
+  $("info").textContent = editing ? t.hintEdit : state.example ? t.example : state.drawn ? t.drawn : t.hintReveal;
+  $("backBtn").hidden = !state.drawn || !store.read(REAL);
   const { counts, regular } = countColors(state.colors);
   $("counts").textContent = t.counts(counts) + (regular ? "" : t.irregular);
   $("counts").classList.toggle("warn", !regular);
@@ -89,7 +91,8 @@ async function openPhoto(file) {
   return g.getImageData(0, 0, c.width, c.height);
 }
 function leaveExample() {
-  if (!state.example) return;
+  if (!state.example && !state.drawn) return;
+  store.write(REAL, null);
   state = { lang: state.lang, team: state.team, bold: state.bold, words: Array(25).fill(""), colors: Array(25).fill(""), out: Array(25).fill(false) };
 }
 const progress = p => { $("bar").hidden = p === null; if (p !== null) $("bar").value = p };
@@ -153,6 +156,19 @@ document.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { state.
 document.querySelectorAll("[data-bold]").forEach(b => b.onclick = () => { state.bold = b.dataset.bold; changed() });
 $("rotBtn").onclick = () => { state.colors = rotate(state.colors); changed() };
 $("editBtn").onclick = () => { editing = !editing; render() };
+// Plateau au hasard, pour essayer. La vraie partie est mise de côté et se reprend quand on veut.
+$("drawBtn").onclick = () => {
+  if (!state.drawn && !state.example) store.write(REAL, state);
+  state = { ...drawBoard(state.lang), lang: state.lang, team: state.team, bold: state.bold, out: Array(25).fill(false), drawn: true };
+  document.querySelectorAll(".photo span").forEach(n => n.textContent = t[n.dataset.i18n]);
+  $("frameBtn").hidden = true; editing = false; changed();
+};
+$("backBtn").onclick = () => {
+  const real = store.read(REAL);
+  store.write(REAL, null);
+  if (!complete(real)) return render();
+  state = { ...real, lang: state.lang }; changed();
+};
 $("moreBtn").onclick = () => { shown += 4; solve() };
 
 let editIndex = 0;

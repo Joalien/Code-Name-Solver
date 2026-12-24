@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { BOLD, isLegal, rateClue, rotate } from "../public/core/rules.js";
+import { BOLD, countColors, isLegal, rateClue, rotate } from "../public/core/rules.js";
 import { Lexicon } from "../public/core/lexicon.js";
+import { drawable, drawBoard } from "../public/core/draw.js";
 import { classifyColors } from "../public/vision/colors.js";
 import { findLattice } from "../public/vision/lattice.js";
 import { squareToQuad } from "../public/vision/warp.js";
@@ -10,7 +11,7 @@ import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "../public/ui/i18n.js";
 
 const load = l => {
-  const read = f => { const b = readFileSync(`public/lex/8/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/8/${l}.json`));
+  const read = f => { const b = readFileSync(`public/lex/9/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/9/${l}.json`));
   return new Lexicon(meta, new Int8Array(read(".bin")), meta.links ? read(".links.bin") : null);
 };
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
@@ -97,6 +98,32 @@ test("un lien peu évident s'explique par les mots communs", () => {
   const fr = load("fr"), shared = fr.common(fr.find("lune"), fr.find("hiver"));
   console.log("lune / hiver :", shared.join(", "), "| lune / froid :", fr.common(fr.find("lune"), fr.find("froid")).join(", "));
   assert.ok(shared.length > 0 && !shared.includes("lune") && !shared.includes("hiver"));
+});
+test("un plateau au hasard respecte la carte-clé et ne tire que des mots connus", () => {
+  for (const l of LANGS) {
+    const lex = load(l);
+    assert.deepEqual(drawable(l).filter(w => lex.find(w) < 0), []);
+    for (let run = 0; run < 30; run++) {
+      const { words, colors } = drawBoard(l);
+      assert.equal(new Set(words).size, 25); assert.ok(countColors(colors).regular);
+    }
+  }
+});
+test("aucun plateau ne fait échouer la recherche, même avec des mots de cent expressions", () => {
+  let seed = 9; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const l of LANGS) {
+    const lex = load(l);
+    for (const w of drawable(l)) { const row = lex.linksOf(lex.find(w)); for (let n = 0; n < lex.clues.length; n += 90) assert.ok(lex.linkAt(row, n, true).s >= 0) }
+    for (let run = 0; run < 10; run++) {
+      const { words, colors } = drawBoard(l, random), cards = words.map((word, i) => ({ word, color: colors[i], i }));
+      assert.ok(lex.solve(cards, words, "B", BOLD.mid, 3).length, words.join(" "));
+    }
+  }
+});
+test("les mots en « œ » gardent leurs associations", () => {
+  const fr = load("fr");
+  assert.ok(fr.linkAt(fr.linksOf(fr.find("montagne")), fr.clueAt.get(fr.find("oeuf"))).s > 35);
+  console.log("montagne / oeuf :", fr.common(fr.find("montagne"), fr.find("oeuf")).join(", "));
 });
 test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
   for (const l of LANGS) {

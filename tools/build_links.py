@@ -1,10 +1,11 @@
 """Ajoute à la base française les associations de JeuxDeMots (public/lex/<version>/fr.links.bin) et ses expressions.
 
-python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv public/lex/8
+python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv public/lex/9
 
 r11.tsv : la relation « r_locution » (…-LEXICALNET-JEUXDEMOTS-R11.txt.zip), convertie en UTF-8.
 
-Le fichier suit l'ordre des mots : nombre de liens de chaque mot (uint16), puis les indices liés (uint16), puis leur force sur 100 (uint8).
+Le fichier suit l'ordre des mots : nombre de liens de chaque mot (uint16), puis les mots liés (uint16), puis leur force sur 100 (uint8).
+Un mot lié est un rang : d'abord les indices possibles, puis les autres mots de la base, qui ne servent qu'à expliquer un lien.
 """
 import html, json, math, re, sys
 import numpy as np
@@ -12,7 +13,9 @@ links, locutions, folder = sys.argv[1:]
 base = json.load(open(f"{folder}/fr.json", encoding="utf-8"))
 words = base["mots"]; ix = {w: i for i, w in enumerate(words)}
 clues = {i: n for n, i in enumerate(i for i, c in enumerate(base["indices"]) if c == "1")}
-MOST, LEAST = 400, 15
+ranks = dict(clues)
+for i in range(len(words)): ranks.setdefault(i, len(ranks))
+MOST, OTHERS, LEAST = 400, 40, 15
 weight = {}
 with open(links, encoding="utf-8") as f:
     for line in f:
@@ -23,11 +26,12 @@ degree = np.zeros(len(words))
 for (_, b), w in weight.items(): degree[b] += w >= 25
 rows = [[] for _ in words]
 for (a, b), w in weight.items():
-    if b not in clues or w < 10: continue
+    if w < 10 or (b not in clues and w < 40): continue
     # Échelle : 30 → 24, 100 → 43, 400 → 65, 1000 → 80. Un mot lié à tout (zoologie, animal, faire) n'indique plus grand-chose.
     s = 15.9 * math.log(w) - 29.7 - 7 * math.log2(max(1, degree[b] / 400))
-    if s >= LEAST: rows[a].append((min(95, round(s)), clues[b]))
-rows = [sorted(r, reverse=True)[:MOST] for r in rows]
+    if s >= LEAST: rows[a].append((min(95, round(s)), ranks[b]))
+split = len(clues)
+rows = [sorted((x for x in r if x[1] < split), reverse=True)[:MOST] + sorted((x for x in r if x[1] >= split), reverse=True)[:OTHERS] for r in rows]
 with open(f"{folder}/fr.links.bin", "wb") as f:
     f.write(np.array([len(r) for r in rows], np.uint16).tobytes())
     f.write(np.array([c for r in rows for _, c in r], np.uint16).tobytes())
@@ -46,7 +50,7 @@ with open(locutions, encoding="utf-8", errors="replace") as f:
         if len(p) != 3: continue
         try: w = float(p[2])
         except ValueError: continue
-        text = html.unescape(p[1]).strip()
+        text = html.unescape(p[1]).strip().replace("œ", "oe").replace("Œ", "Oe")
         if w < STRONG or not text[:1].islower() or len(text) > 32 or not re.fullmatch(r"[a-zà-ÿœæ' -]+", text): continue
         parts = [t for t in re.split(r"[ '-]+", text) if t and t not in SMALL]
         if len(parts) != 2: continue
