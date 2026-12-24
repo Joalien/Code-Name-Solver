@@ -26,7 +26,7 @@ boxes.forEach(b => b.onchange = () => setSounds(b.checked));
 
 // ---------- Langue et base de mots ----------
 // La version est dans l'adresse : pendant une mise en ligne, un téléphone ne peut pas garder l'ancienne base sous le nouveau nom.
-const LEX = "/lex/4";
+const LEX = "/lex/5";
 let current = null;
 async function setLang(lang) {
   current = lang; lexicon = null;
@@ -37,9 +37,11 @@ async function setLang(lang) {
   setBoardLang(lang); setListLang(lang);
   const get = async path => { const r = await fetch(path); if (!r.ok) throw new Error(path); return r };
   try {
-    const [meta, buf] = await Promise.all([get(`${LEX}/${lang}.json`).then(r => r.json()), get(`${LEX}/${lang}.bin`).then(r => r.arrayBuffer())]);
+    const bytes = name => get(`${LEX}/${lang}${name}.bin`).then(r => r.arrayBuffer());
+    const [meta, buf] = await Promise.all([get(`${LEX}/${lang}.json`).then(r => r.json()), bytes("")]);
+    const links = meta.links ? await bytes(".links") : null;
     if (current !== lang) return;
-    lexicon = new Lexicon(meta, new Int8Array(buf));
+    lexicon = new Lexicon(meta, new Int8Array(buf), links);
     setSounds(sounds); keepOffline(lang);
   } catch (e) { console.error(e); if (current === lang) for (const id of ["status", "listStatus"]) say($(id), t.loadFailed, true) }
 }

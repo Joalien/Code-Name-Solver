@@ -29,9 +29,11 @@ Mettre dans `data/` (hors Git) les lignes `/c/fr/` et `/c/en/` de
 [numberbatch-19.08.txt.gz](https://conceptnet.s3.amazonaws.com/downloads/2019/numberbatch/numberbatch-19.08.txt.gz),
 `Lexique383.tsv`, `en_50k.txt` (FrequencyWords) et le dictionnaire WordNet 3.1, puis suivre l'en-tête de `tools/build_lex.py`.
 
+Pour le français, ajouter ensuite les associations de joueurs de [JeuxDeMots](https://www.jeuxdemots.org/jdm-about.php) : `tools/jdm_filter.py`, puis `tools/build_links.py`.
+
 Ajouter une langue : une fonction de lecture dans `build_lex.py`, un bloc de textes et un plateau d'exemple dans `public/ui/i18n.js`,
 une option dans `index.html`, et la langue de Tesseract dans `tools/vendor.mjs` et `public/vision/words.js`.
 
 ## Licences des données
 
-ConceptNet Numberbatch (CC BY-SA 4.0, donc aussi les fichiers de `public/lex/`), Lexique 3 (CC BY-SA 4.0), FrequencyWords (CC BY-SA 4.0), WordNet (licence Princeton), Tesseract (Apache 2.0).
+JeuxDeMots, LIRMM (domaine public, CC0), ConceptNet Numberbatch (CC BY-SA 4.0, donc aussi les fichiers de `public/lex/`), Lexique 3 (CC BY-SA 4.0), FrequencyWords (CC BY-SA 4.0), WordNet (licence Princeton), Tesseract (Apache 2.0).

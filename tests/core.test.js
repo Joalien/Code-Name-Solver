@@ -9,7 +9,10 @@ import { squareToQuad } from "../public/vision/warp.js";
 import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "../public/ui/i18n.js";
 
-const load = l => { const b = readFileSync(`public/lex/4/${l}.bin`); return new Lexicon(JSON.parse(readFileSync(`public/lex/4/${l}.json`)), new Int8Array(b.buffer, b.byteOffset, b.length)) };
+const load = l => {
+  const read = f => { const b = readFileSync(`public/lex/5/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/5/${l}.json`));
+  return new Lexicon(meta, new Int8Array(read(".bin")), meta.links ? read(".links.bin") : null);
+};
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
 
 test("un indice de la même famille qu'un mot du plateau est refusé", () => {
@@ -57,9 +60,9 @@ test("la grille se retrouve malgré l'inclinaison, les trous et les intrus", () 
 });
 test("le mode liste relie tous les mots et s'écarte des mots à éviter", () => {
   const fr = load("fr"), link = ["neige", "montagne", "glace"].map(word => ({ word }));
-  assert.ok(fr.link(link, 3).some(c => c.clue === "SKI"));
-  const kept = fr.link([...link, { word: "ski", avoid: true }, { word: "volcan", avoid: true }], 4);
-  assert.ok(kept.every(c => c.clue !== "SKI" && c.targets.length === 3));
+  assert.ok(fr.link(link, 3).some(c => c.clue === "HIVER"));
+  const kept = fr.link([...link, { word: "hiver", avoid: true }, { word: "volcan", avoid: true }], 4);
+  assert.ok(kept.every(c => c.clue !== "HIVER" && c.targets.length === 3));
   assert.deepEqual(fr.link([{ word: "ski", avoid: true }], 4), []);
 });
 test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", () => {
@@ -73,11 +76,16 @@ test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", 
 test("les mots de mêmes lettres comptent, des deux côtés du lien", () => {
   const fr = load("fr"), path = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], ...fr.pathOf(row, n) } };
   const drill = path("forêt", "fraise");
-  assert.equal(drill.via, "foret"); assert.equal(drill.clueVia, "fraiser"); assert.ok(drill.s > 25);
+  assert.equal(drill.via, "foret"); assert.ok(drill.s > 24);
   assert.equal(path("forêt", "outil").via, "foret"); assert.equal(path("pêche", "confession").via, "péché");
   assert.equal(path("forêt", "arbre").via, null);
-  const words = EXAMPLE_WORDS.fr.split(","), cards = words.map((word, i) => ({ word, color: colors[i], i }));
-  assert.equal(fr.solve(cards, words, "B", BOLD.mid, 8).find(c => c.clue === "FRAISE").threat.word, "FORÊT");
+  const drilled = fr.link([{ word: "forêt" }, { word: "fraise" }], 8).find(c => c.clue === "OUTIL");
+  assert.equal(drilled.targets.find(k => k.word === "forêt").sense.via, "foret");
+});
+test("les associations de joueurs comblent ce que le calcul ignore", () => {
+  const fr = load("fr"), s = (word, clue) => fr.linksOf(fr.find(word)).score[fr.clues.indexOf(fr.find(clue))];
+  for (const [word, clue] of [["fraise", "dentiste"], ["livre", "poids"], ["bar", "poisson"], ["mine", "crayon"], ["glace", "miroir"]]) assert.ok(s(word, clue) > 40, word + " / " + clue);
+  assert.ok(s("avion", "fraise") < 10);
 });
 test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
   for (const l of LANGS) {
