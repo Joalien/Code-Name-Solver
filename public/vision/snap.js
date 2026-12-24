@@ -8,13 +8,18 @@ export function oneOff(a, b) {
   return Math.max(a.length, b.length) - i - j <= 1;
 }
 
+export const isWord = (text, lexicon) => norm(text).length >= 3 && lexicon.find(text.replace(/[^\p{L}\s'-]/gu, "").trim()) >= 0;
+
+// Deux lettres sont presque toujours un fragment de mot, sauf ces cartes-là.
+const SHORT = new Set(["AS", "OR", "OS", "IF"]);
+
 // Retient, parmi les lignes lues sur une carte, le mot le plus crédible au regard du dictionnaire.
 export function snap(lines, lexicon) {
   let best = null;
   const offer = (word, score) => { if (!best || score > best.score) best = { word: word.toUpperCase(), score } };
   for (const { text, confidence } of lines) {
     const raw = text.trim().replace(/[^\p{L}\s'-]/gu, "").replace(/\s+/g, " ").trim(), n = norm(raw);
-    if (n.length < 2) continue;
+    if (n.length < 3 && !SHORT.has(n)) continue;
     const id = lexicon.find(raw);
     if (id >= 0) offer(norm(lexicon.words[id]) === n ? lexicon.words[id] : raw, confidence + (n.length === 2 ? -25 : Math.min(20, n.length * 3)));
     else {

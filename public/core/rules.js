@@ -34,6 +34,16 @@ export function rateClue(cards, scores, team, style) {
   return best;
 }
 
+// Mode liste : l'indice doit relier tous les mots voulus, le moins bien relié compte double, et rester loin des mots à éviter.
+export function rateLink(cards, scores) {
+  const all = cards.map((k, j) => ({ ...k, s: scores[j] }));
+  const targets = all.filter(k => !k.avoid).sort((a, b) => b.s - a.s), bad = all.filter(k => k.avoid).sort((a, b) => b.s - a.s);
+  if (!targets.length) return null;
+  const least = targets.at(-1).s, mean = targets.reduce((t, k) => t + Math.min(70, k.s), 0) / targets.length;
+  const risk = bad.reduce((t, k) => t + 1.5 * Math.max(0, k.s - least + 12), 0);
+  return mean < 12 ? null : { value: mean + 2 * Math.min(45, least) - risk, targets, threat: bad[0] ?? null };
+}
+
 export function countColors(colors) {
   const n = c => colors.filter(x => x === c).length;
   const counts = { B: n("B"), R: n("R"), N: n("N"), X: n("X") };

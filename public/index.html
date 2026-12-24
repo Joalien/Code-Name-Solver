@@ -7,6 +7,8 @@
 <meta name="theme-color" content="#e3e9ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#131b21" media="(prefers-color-scheme: dark)">
 <title>Code Name Solver</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
@@ -19,6 +21,11 @@
     <h1 data-i18n="title"></h1>
     <select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select>
   </div>
+  <div id="install" class="install">
+    <p id="installHelp" data-i18n="installHelp"></p>
+    <button id="installBtn" hidden><b data-i18n="install"></b><span data-i18n="installPitch"></span></button>
+  </div>
+  <section class="panel" data-panel="board" role="tabpanel" aria-labelledby="tab-board">
   <div class="row team" role="group" data-i18n-label="team">
     <button data-team="B" data-i18n="B"></button><button data-team="R" data-i18n="R"></button>
   </div>
@@ -38,16 +45,33 @@
     <button data-bold="low" data-i18n="low"></button><button data-bold="mid" data-i18n="mid"></button><button data-bold="high" data-i18n="high"></button>
   </div>
   <p id="status" role="status" class="small" hidden></p>
+  <button id="frameBtn" data-i18n="frameBtn" hidden></button>
   <progress id="bar" max="1" value="0" hidden></progress>
   <section id="clues" data-i18n-label="clues"></section>
   <button id="moreBtn" data-i18n="more" hidden></button>
+  </section>
+  <section class="panel" data-panel="list" role="tabpanel" aria-labelledby="tab-list" hidden>
+    <h2 data-i18n="listTitle"></h2>
+    <p class="small" data-i18n="listHint"></p>
+    <form id="listForm">
+      <input type="text" id="listWord" autocomplete="off" autocapitalize="characters" enterkeyhint="done" data-i18n-label="listWord">
+      <div class="sides"><button value="link" data-c="B" data-i18n="link"></button><button value="avoid" data-c="R" data-i18n="avoid"></button></div>
+    </form>
+    <div id="chips"></div>
+    <div class="row"><button id="clearBtn" data-i18n="clear" hidden></button></div>
+    <h2 data-i18n="clues"></h2>
+    <p id="listStatus" role="status" class="small" hidden></p>
+    <div id="listClues" class="stack"></div>
+    <button id="listMore" data-i18n="more" hidden></button>
+  </section>
   <footer class="small">
-    <button id="installBtn" data-i18n="install" hidden></button>
-    <p id="installHelp" data-i18n="installHelp"></p>
     <p data-i18n="scale"></p>
     <p><span data-i18n="sources"></span> <a href="https://github.com/commonsense/conceptnet-numberbatch">ConceptNet Numberbatch</a> (CC BY-SA 4.0), <a href="http://www.lexique.org">Lexique 3</a>, <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>, <a href="https://wordnet.princeton.edu">WordNet</a>. <span data-i18n="unofficial"></span></p>
   </footer>
 </main>
+<nav role="tablist">
+  <button role="tab" id="tab-board" data-tab="board" data-i18n="tabBoard"></button><button role="tab" id="tab-list" data-tab="list" data-i18n="tabList"></button>
+</nav>
 
 <dialog id="framer" aria-labelledby="frameTitle"><div>
   <h2 id="frameTitle"></h2>

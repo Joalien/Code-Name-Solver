@@ -1,6 +1,13 @@
 export const LANGS = ["fr", "en"];
 const TEXT = {
   fr: {
+    tabBoard: "Plateau", tabList: "Liste", finding: "Recherche des cartes…",
+    notFoundWords: "Je n'ai pas trouvé les 25 cartes. Reprends la photo bien au-dessus, plateau entier et net.", notFoundKey: "Je n'ai pas trouvé les 25 cases. Reprends la photo bien au-dessus, carte-clé entière et proche.",
+    frameBtn: "Montrer moi-même la grille", installPitch: "Installe-la sur ton téléphone : son icône, plein écran, même sans réseau.",
+    listTitle: "Mots à relier", listHint: "Écris les mots que l'indice doit relier, et ceux qu'il doit éviter.", listWord: "Un mot, ou plusieurs séparés par des virgules",
+    link: "À relier", avoid: "À éviter", swap: "Toucher pour changer de camp", remove: w => `Retirer ${w}`, clear: "Tout effacer",
+    listEmpty: "Ajoute au moins un mot à relier.", listNone: "Aucun mot de la base ne relie tout ça. Retire un mot, ou relie-les en deux indices.",
+    listWeak: "Ces mots ont peu en commun : le lien est faible pour certains.",
     title: "Code Name Solver", team: "Mon équipe", B: "Bleu", R: "Rouge", N: "Neutre", X: "Noir",
     photoWords: "Photo des mots", photoWordsSub: "Les 25 cartes", photoKey: "Photo des couleurs", photoKeySub: "La carte-clé", photoDone: "Lue. Toucher pour refaire",
     example: "Plateau d'exemple. Prends tes deux photos depuis ta place, bien au-dessus.",
@@ -23,6 +30,13 @@ const TEXT = {
     reading: "Lecture des mots…", badPhoto: "Cette photo ne peut pas être ouverte. Essaie en JPEG ou PNG.", readFailed: "La lecture a échoué. Vérifie ta connexion, puis reprends la photo.",
   },
   en: {
+    tabBoard: "Board", tabList: "List", finding: "Looking for the cards…",
+    notFoundWords: "I could not find the 25 cards. Retake the photo from well above, with the whole board sharp.", notFoundKey: "I could not find the 25 squares. Retake the photo from above, close to the whole key card.",
+    frameBtn: "Show the grid myself", installPitch: "Install it on your phone: its own icon, full screen, even offline.",
+    listTitle: "Words to link", listHint: "Type the words the clue should link, and the ones it should avoid.", listWord: "One word, or several separated by commas",
+    link: "Link", avoid: "Avoid", swap: "Tap to switch side", remove: w => `Remove ${w}`, clear: "Clear all",
+    listEmpty: "Add at least one word to link.", listNone: "No word in the base links all of these. Remove one, or use two clues.",
+    listWeak: "These words have little in common: some links are weak.",
     title: "Code Name Solver", team: "My team", B: "Blue", R: "Red", N: "Neutral", X: "Black",
     photoWords: "Photo of the words", photoWordsSub: "The 25 cards", photoKey: "Photo of the colors", photoKeySub: "The key card", photoDone: "Read. Tap to redo",
     example: "Example board. Take both photos from your seat, from well above.",

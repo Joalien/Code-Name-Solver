@@ -1,9 +1,12 @@
-import { cellImage } from "./warp.js";
+import { findLattice } from "./lattice.js";
+import { patches } from "./patches.js";
+import { quadImage, shrink } from "./warp.js";
 
+const SQUARE = { wide: [.55, 1.8], area: [.0006, .04] };
 const median = list => list.sort((a, b) => a - b)[list.length >> 1];
 
-export function cellColor(photo, quad, index) {
-  const { data } = cellImage(photo, quad, index, 24, 24, .22), ch = [[], [], []];
+export function cellColor(photo, quad) {
+  const { data } = quadImage(photo, quad, 24, 24, .22), ch = [[], [], []];
   for (let i = 0; i < data.length; i += 4) for (let k = 0; k < 3; k++) ch[k].push(data[i + k]);
   return ch.map(median);
 }
@@ -27,4 +30,18 @@ export function classifyColors(cells) {
   return { colors, sure: best.gap > .12 && byLight[1].light - byLight[0].light > 15 };
 }
 
-export const readColors = (photo, quad) => classifyColors(Array.from({ length: 25 }, (_, i) => cellColor(photo, quad, i)));
+export const readColors = (photo, cells) => classifyColors(cells.map(quad => cellColor(photo, quad)));
+
+// Trouve seul les 25 cases de la carte-clé. Rend leurs quadrilatères, ou null.
+export function locateKey(photo) {
+  const { image, scale } = shrink(photo, 520);
+  let best = null;
+  for (const step of [6, 10, 16, 26, 40]) {
+    const grid = findLattice(patches(image, step, SQUARE), 13);
+    if (grid?.sure && (!best || grid.score > best.score)) best = grid;
+    if (best?.count === 25) break;
+  }
+  return best && Array.from({ length: 25 }, (_, k) => [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].map(([dx, dy]) => {
+    const p = best.at(k % 5 + dx, Math.floor(k / 5) + dy); return { x: p.x * scale, y: p.y * scale };
+  }));
+}

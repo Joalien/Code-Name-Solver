@@ -1,4 +1,4 @@
-import { norm, isLegal, rateClue } from "./rules.js";
+import { norm, isLegal, rateClue, rateLink } from "./rules.js";
 
 // Base de proximité : un vecteur par mot, comparé par cosinus (0 = sans rapport, 100 = identique).
 export class Lexicon {
@@ -17,19 +17,25 @@ export class Lexicon {
     for (let k = 0, x = a * dim, y = b * dim; k < dim; k++) t += v[x + k] * v[y + k];
     return Math.max(0, 100 * t / (this.len[a] * this.len[b]));
   }
-  // Classe tous les indices possibles, en écartant ceux qui redisent un indice déjà retenu.
   solve(cards, boardWords, team, style, count) {
+    return this.rank(cards, boardWords, (known, scores) => rateClue(known, scores, team, style), count);
+  }
+  link(cards, count) {
+    return this.rank(cards, cards.map(k => k.word), rateLink, count);
+  }
+  // Classe tous les indices possibles, en écartant ceux qui redisent un indice déjà retenu.
+  rank(cards, forbidden, rate, count) {
     const known = cards.map(k => ({ ...k, id: this.find(k.word) })).filter(k => k.id >= 0);
     const rated = [];
     for (const i of this.clues) {
-      const r = rateClue(known, known.map(k => this.near(i, k.id)), team, style);
+      const r = rate(known, known.map(k => this.near(i, k.id)));
       if (r) rated.push({ ...r, id: i, clue: this.words[i].toUpperCase() });
     }
     rated.sort((a, b) => b.value - a.value);
     const kept = [];
     for (const c of rated) {
       if (kept.length === count) break;
-      if (isLegal(c.clue, boardWords) && !kept.some(k => this.near(k.id, c.id) > 65)) kept.push(c);
+      if (isLegal(c.clue, forbidden) && !kept.some(k => this.near(k.id, c.id) > 65)) kept.push(c);
     }
     return kept;
   }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { BOLD, isLegal, rateClue, rotate } from "../public/core/rules.js";
 import { Lexicon } from "../public/core/lexicon.js";
 import { classifyColors } from "../public/vision/colors.js";
+import { findLattice } from "../public/vision/lattice.js";
 import { squareToQuad } from "../public/vision/warp.js";
 import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "../public/ui/i18n.js";
@@ -41,6 +42,25 @@ test("une lettre mal lue est rattrapée par le dictionnaire", () => {
   const fr = load("fr");
   assert.equal(snap([{ text: "CHÂTEAO", confidence: 70 }], fr).word, "CHÂTEAU");
   assert.equal(snap([{ text: "|| _", confidence: 90 }], fr), null);
+});
+test("la grille se retrouve malgré l'inclinaison, les trous et les intrus", () => {
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const at = squareToQuad([{ x: 80, y: 120 }, { x: 900, y: 60 }, { x: 980, y: 700 }, { x: 30, y: 640 }]);
+  for (let run = 0; run < 20; run++) {
+    const cells = Array.from({ length: 25 }, (_, k) => { const p = at((k % 5 + .5) / 5, (Math.floor(k / 5) + .5) / 5); return { x: p.x + rnd() * 16 - 8, y: p.y + rnd() * 16 - 8, k } });
+    const points = [...cells.filter(c => c.k % 6 !== run % 6), ...Array.from({ length: 12 }, () => ({ x: rnd() * 1000, y: rnd() * 800, weight: .2 }))];
+    const grid = findLattice(points, 12);
+    assert.ok(grid?.sure, "essai " + run);
+    cells.forEach(({ x, y, k }) => { const q = grid.at(k % 5, Math.floor(k / 5)); assert.ok(Math.hypot(q.x - x, q.y - y) < 35, `essai ${run}, case ${k}`) });
+  }
+  assert.equal(findLattice(Array.from({ length: 30 }, () => ({ x: rnd() * 1000, y: rnd() * 800 })), 13), null);
+});
+test("le mode liste relie tous les mots et s'écarte des mots à éviter", () => {
+  const fr = load("fr"), link = ["neige", "montagne", "glace"].map(word => ({ word }));
+  assert.ok(fr.link(link, 3).some(c => c.clue === "SKI"));
+  const kept = fr.link([...link, { word: "ski", avoid: true }, { word: "volcan", avoid: true }], 4);
+  assert.ok(kept.every(c => c.clue !== "SKI" && c.targets.length === 3));
+  assert.deepEqual(fr.link([{ word: "ski", avoid: true }], 4), []);
 });
 test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
   for (const l of LANGS) {

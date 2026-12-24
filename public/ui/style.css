@@ -1,4 +1,4 @@
-html { padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px) }
+html { padding-top: env(safe-area-inset-top, 0px); overscroll-behavior: none }
 body { margin: 0 }
 [hidden] { display: none !important }
 /* Une colonne de téléphone : photos, plateau 5×5, indices classés. Le plateau porte toute la couleur. */
@@ -58,7 +58,7 @@ button:disabled { opacity: .5; cursor: default }
 .bold button[aria-pressed="true"] { background: var(--action); color: var(--on-action) }
 a { color: inherit }
 #editBtn[aria-pressed="true"] { background: var(--mark); color: #17222b }
-#clues { display: grid; gap: 8px }
+#clues, .stack { display: grid; gap: 8px }
 .clue { display: grid; gap: 4px; width: 100%; text-align: left; padding: 12px 14px; font-weight: 400 }
 .clue[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--mark) }
 .clue .head { display: flex; justify-content: space-between; gap: 12px; font: 700 30px/1.05 var(--display) }
@@ -78,3 +78,25 @@ dialog input[type=text] { width: 100%; min-height: 46px; padding: 8px 10px; bord
 #framer > div { display: grid; gap: 10px }
 footer { display: grid; gap: 8px }
 progress { width: 100%; accent-color: var(--blue) }
+.panel { display: grid; gap: 14px; min-width: 0 }
+main { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) }
+nav { position: fixed; inset: auto 0 0; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border-top: 1px solid var(--line); padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px)); gap: 8px }
+nav button { min-height: 48px; border-color: transparent; background: none; font: 700 20px/1 var(--display); color: var(--muted) }
+nav button[aria-selected="true"] { background: var(--action); color: var(--on-action) }
+nav, .card, .clue, h1, h2 { user-select: none; -webkit-user-select: none }
+.install p { font-size: 14px; color: var(--muted) }
+.install button { width: 100%; display: grid; gap: 2px; text-align: left; background: var(--mark); border-color: var(--mark); color: #17222b }
+.install b { font: 700 20px/1.1 var(--display) }
+.install span { font-size: 14px }
+#listForm { display: grid; gap: 8px }
+#listForm input { width: 100%; min-height: 50px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); text-transform: uppercase }
+#listForm input::placeholder { text-transform: none; color: var(--muted) }
+.sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.sides button { min-height: 50px; border: 0; color: var(--on-team); font: 700 20px/1 var(--display) }
+.sides [data-c="B"], .chip[data-c="B"] { background: var(--blue) }
+.sides [data-c="R"], .chip[data-c="R"] { background: var(--red) }
+#chips { display: flex; flex-wrap: wrap; gap: 8px }
+.chip { display: flex; max-width: 100%; border-radius: 6px; color: var(--on-team) }
+.chip button { border: 0; background: none; padding: 8px 12px; min-width: 44px; font: 700 20px/1 var(--display); overflow-wrap: anywhere }
+.chip button:last-child { padding-left: 4px }
+.clue:disabled { opacity: 1; cursor: default }

@@ -12,12 +12,17 @@ export function squareToQuad([a, b, c, d]) {
   };
 }
 
-// Image (RGBA) d'une case de la grille 5×5, éventuellement réduite à sa partie centrale.
-export function cellImage(photo, quad, index, width, height, inset = 0) {
-  const at = squareToQuad(quad), out = new ImageData(width, height), src = photo.data;
-  const row = Math.floor(index / 5), col = index % 5, span = 1 - 2 * inset;
+// Les 25 quadrilatères d'une grille 5×5 dont on connaît les coins.
+export function splitQuad(quad) {
+  const at = squareToQuad(quad);
+  return Array.from({ length: 25 }, (_, k) => { const c = k % 5, r = Math.floor(k / 5); return [[c, r], [c + 1, r], [c + 1, r + 1], [c, r + 1]].map(([x, y]) => at(x / 5, y / 5)) });
+}
+
+// Image (RGBA) redressée d'un quadrilatère, éventuellement réduite à sa partie centrale.
+export function quadImage(photo, quad, width, height, inset = 0) {
+  const at = squareToQuad(quad), out = new ImageData(width, height), src = photo.data, span = 1 - 2 * inset;
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const p = at((col + inset + span * (x + .5) / width) / 5, (row + inset + span * (y + .5) / height) / 5);
+    const p = at(inset + span * (x + .5) / width, inset + span * (y + .5) / height);
     const px = Math.max(0, Math.min(photo.width - 1.001, p.x)), py = Math.max(0, Math.min(photo.height - 1.001, p.y));
     const x0 = Math.floor(px), y0 = Math.floor(py), fx = px - x0, fy = py - y0;
     const i = (y0 * photo.width + x0) * 4, j = i + photo.width * 4, o = (y * width + x) * 4;
@@ -26,4 +31,17 @@ export function cellImage(photo, quad, index, width, height, inset = 0) {
     out.data[o + 3] = 255;
   }
   return out;
+}
+
+// Réduit une image à `max` pixels de côté, par moyenne.
+export function shrink(photo, max) {
+  const k = Math.max(1, Math.max(photo.width, photo.height) / max), w = Math.floor(photo.width / k), h = Math.floor(photo.height / k), out = new ImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const x1 = Math.max(Math.floor(x * k) + 1, Math.floor((x + 1) * k)), y1 = Math.max(Math.floor(y * k) + 1, Math.floor((y + 1) * k));
+    let n = 0; const t = [0, 0, 0];
+    for (let v = Math.floor(y * k); v < y1; v++) for (let u = Math.floor(x * k); u < x1; u++, n++) for (let c = 0; c < 3; c++) t[c] += photo.data[(v * photo.width + u) * 4 + c];
+    for (let c = 0; c < 3; c++) out.data[(y * w + x) * 4 + c] = t[c] / n;
+    out.data[(y * w + x) * 4 + 3] = 255;
+  }
+  return { image: out, scale: k };
 }
