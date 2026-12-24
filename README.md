@@ -19,7 +19,7 @@ npm install
 npm test                          # règles, couleurs, dictionnaires
 node tools/photo_test.mjs <dir>   # photos de synthèse dans un vrai navigateur
 npm run dev
-npm run deploy                    # Cloudflare Workers, fichiers statiques
+npm run deploy                    # à la main ; sinon, chaque push sur main déploie (.github/workflows/deploy.yml)
 ```
 
 ## Refaire une base de mots
