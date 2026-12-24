@@ -1,0 +1,2 @@
+# Expressions de JeuxDeMots à ignorer, une par ligne.
+aller à pas de poule

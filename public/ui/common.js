@@ -21,7 +21,7 @@ function reason(k, clue, lexicon) {
   if (kind === "bounce") parts.push(t.why.bounce(via, partner, clue.clue));
   else if (kind !== "self") parts.push(t.why[kind](via));
   if (clueVia) parts.push(t.why.clueVia(clue.clue, clueVia));
-  if (kind !== "bounce" && kind !== "expression") parts.push(!players ? t.why.computed : players === 2 ? t.why.both : k.s >= 55 ? t.why.often : k.s >= 35 ? t.why.some : t.why.few);
+  if (kind !== "bounce" && kind !== "expression") parts.push(!players ? t.why.computed : players === 3 ? t.why.situation : players === 2 ? t.why.both : k.s >= 55 ? t.why.often : k.s >= 35 ? t.why.some : t.why.few);
   if (kind === "self" && (players !== 1 || k.s < 55)) {
     const shared = lexicon.common(k.id, clue.id);
     if (shared.length) parts.push(t.why.common(shared.join(", ")));

@@ -1,6 +1,6 @@
-"""Construit public/lex/<version>/mots.json (vocabulaire) et vecteurs.bin (int8, 300 dim). À compléter par build_links.py.
+"""Construit data/lex/<version>/mots.json (vocabulaire) et vecteurs.bin (int8, 300 dim). À compléter par build_links.py, puis build_situations.py.
 
-python3 tools/build_lex.py data/nb_fr.txt data/lexique.tsv public/lex/10
+python3 tools/build_lex.py data/nb_fr.txt data/lexique.tsv data/lex/10
 """
 import csv, json, sys, unicodedata
 import numpy as np

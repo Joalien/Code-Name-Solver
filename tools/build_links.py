@@ -1,6 +1,6 @@
-"""Ajoute à la base les associations de JeuxDeMots (public/lex/<version>/liens.bin) et ses expressions.
+"""Ajoute à la base les associations de JeuxDeMots (data/lex/<version>/liens.bin) et ses expressions.
 
-python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv public/lex/10
+python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv data/lex/10
 
 r11.tsv : la relation « r_locution » (…-LEXICALNET-JEUXDEMOTS-R11.txt.zip), convertie en UTF-8.
 

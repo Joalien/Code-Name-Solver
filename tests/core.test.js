@@ -10,8 +10,8 @@ import { squareToQuad } from "../public/vision/warp.js";
 import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS } from "../public/ui/texts.js";
 
-const read = f => { const b = readFileSync("public/lex/10/" + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
-const load = () => new Lexicon(JSON.parse(readFileSync("public/lex/10/mots.json")), new Int8Array(read("vecteurs.bin")), read("liens.bin"));
+const read = f => { const b = readFileSync("public/lex/11/" + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
+const load = () => new Lexicon(JSON.parse(readFileSync("public/lex/11/mots.json")), new Int8Array(read("vecteurs.bin")), read("liens.bin"));
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
 
 test("un indice de la même famille qu'un mot du plateau est refusé", () => {
@@ -85,6 +85,17 @@ test("les associations de joueurs comblent ce que le calcul ignore", () => {
   const fr = load(), s = (word, clue) => fr.linksOf(fr.find(word)).score[fr.clues.indexOf(fr.find(clue))];
   for (const [word, clue] of [["fraise", "dentiste"], ["livre", "poids"], ["bar", "poisson"], ["mine", "crayon"], ["glace", "miroir"]]) assert.ok(s(word, clue) > 40, word + " / " + clue);
   assert.ok(s("avion", "fraise") < 10);
+});
+test("les liens de situation comblent ce que joueurs et calcul ignorent", () => {
+  const fr = load(), at = (word, clue) => fr.linkAt(fr.linksOf(fr.find(word)), fr.clueAt.get(fr.find(clue)));
+  for (const word of ["costume", "coiffeur", "cadre", "orange", "voiture"]) assert.ok(at(word, "entreprise").s >= 28, word);
+  assert.equal(at("costume", "entreprise").players, 3);
+  assert.ok(![...fr.expressions.values()].flat().some(([, , text]) => text === "aller à pas de poule"));
+  assert.ok(at("citrouille", "cendrillon").s >= 28);
+});
+test("les mots du jeu qui manquaient à la base sont reconnus, « œ » compris", () => {
+  const fr = load();
+  for (const w of ["ALIEN", "ASTÉRIX", "KIWI", "MOLIÈRE", "SEPT", "ŒIL", "CŒUR", "NŒUD", "BŒUF"]) assert.ok(fr.find(w) >= 0, w);
 });
 test("une expression relie ses deux mots, et rebondit surtout pour signaler un piège", () => {
   const fr = load(), at = (word, clue, wary) => fr.linkAt(fr.linksOf(fr.find(word)), fr.clues.indexOf(fr.find(clue)), wary);

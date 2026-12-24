@@ -9,7 +9,7 @@ Compagnon non officiel, sans lien avec l'éditeur du jeu.
 - `public/core/` : règles, note d'un indice, base de proximité, sens multiples d'un mot, mots de mêmes lettres (forêt, foret) et homophones. Ne connaît ni l'affichage, ni les photos.
 - `public/vision/` : recherche de la grille 5×5 (`lattice.js`), redressement, couleurs, lecture des mots (Tesseract).
 - `public/ui/` : onglets Plateau et Liste, cadrage de secours, textes.
-- `public/lex/<version>/` : la base de mots, produite par `tools/build_lex.py` puis `tools/build_links.py`. Toute nouvelle base prend un nouveau numéro (`LEX` dans `public/ui/app.js`).
+- `public/lex/<version>/` : la base de mots, produite par `tools/build_lex.py` `tools/build_links.py` et `tools/build_situations.py`. Toute nouvelle base prend un nouveau numéro (`LEX` dans `public/ui/app.js`).
 - `public/sw.js` : fonctionnement hors ligne. Changer `HEAVY` quand `lex/` ou `vendor/` change.
 
 ## Commandes
@@ -29,6 +29,7 @@ Mettre dans `data/` (hors Git) les lignes `/c/fr/` de
 [numberbatch-19.08.txt.gz](https://conceptnet.s3.amazonaws.com/downloads/2019/numberbatch/numberbatch-19.08.txt.gz) et `Lexique383.tsv`,
 puis lancer `tools/build_lex.py`. Ajouter ensuite les associations de joueurs de [JeuxDeMots](https://www.jeuxdemots.org/jdm-about.php) :
 `tools/jdm_filter.py`, puis `tools/build_links.py`, qui y joint les expressions (« masque de ski »).
+Enfin, `tools/build_situations.py` ajoute les liens écrits à la main (`tools/situations.txt` : COSTUME et ENTREPRISE) et retire les expressions de `tools/exclusions.txt`.
 L'en-tête de chaque script donne la commande.
 
 ## Licences des données

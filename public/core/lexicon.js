@@ -4,12 +4,13 @@ const SENSE = .75, SOUND = .6, DOUBLE = .9, VERB = .7;      // part gardée quan
 const ALONE = .85, AGREE = .15;       // part gardée d'un lien calculé que les joueurs n'ont pas donné ; renfort quand ils sont d'accord
 const BRIDGE = .42;                    // part transmise par une expression (MASQUE → « masque de ski » → HIVER)
 const HOPE = .6;                       // un tel rebond suffit à faire un piège, mais ne compte qu'en partie pour un mot visé
+const SITUATION = [55, 40];               // force des liens écrits à la main : forts, puis moyens
 const MANY = 65536;                    // plus que le nombre de sens d'un mot : EAU figure dans des centaines d'expressions
 const CIRCLE = 45, TIE = .33;       // voisins examinés pour séparer les sens, et proximité qui les réunit
 
 // Base de proximité : un vecteur par mot, comparé par cosinus (0 = sans rapport, 100 = identique).
 export class Lexicon {
-  constructor({ dim, mots, indices, homophones, doubles, expressions, vagues }, bytes, links) {
+  constructor({ dim, mots, indices, homophones, doubles, expressions, vagues, situations }, bytes, links) {
     this.dim = dim; this.words = mots; this.homophones = homophones; this.vague = new Set(vagues); this.index = new Map(); this.links = new Map(); this.meanings = new Map(); this.sounds = true;
     this.v = new Float32Array(bytes.length);
     for (let i = 0; i < bytes.length / dim; i++) {
@@ -27,6 +28,13 @@ export class Lexicon {
       if (!this.expressions.has(x)) this.expressions.set(x, []);
       this.expressions.get(x).push([y, force, text]);
     }
+    // Liens de situation (COSTUME : entreprise), que ni les joueurs ni le calcul ne donnent : paires de mots à plat.
+    this.situations = new Map();
+    situations.forEach((pairs, level) => { for (let j = 0; j < pairs.length; j += 2) for (const [x, y] of [[pairs[j], pairs[j + 1]], [pairs[j + 1], pairs[j]]]) {
+      if (!this.clueAt.has(y)) continue;
+      if (!this.situations.has(x)) this.situations.set(x, []);
+      this.situations.get(x).push([this.clueAt.get(y), SITUATION[level]]);
+    } });
     this.readPlayed(links);
     mots.forEach((w, i) => { for (const k of [w.toUpperCase(), norm(w)]) if (!this.index.has(k)) this.index.set(k, i) });
   }
@@ -90,18 +98,21 @@ export class Lexicon {
     return row;
   }
 
-  // Ce que disent les joueurs l'emporte sur le calcul ; quand les deux sont d'accord, le lien se renforce.
+  // Ce que disent les joueurs, ou un lien écrit à la main, l'emporte sur le calcul ; quand les deux sont d'accord, le lien se renforce.
   addPlayed(senses, score, via) {
-    const force = new Float32Array(score.length), by = new Uint16Array(score.length), byPlayers = new Uint8Array(score.length);
-    const offer = (n, x, k) => { if (x > force[n]) { force[n] = x; by[n] = k } };
+    const force = new Float32Array(score.length), by = new Uint16Array(score.length), byPlayers = new Uint8Array(score.length), from = new Uint8Array(score.length);
+    const offer = (n, x, k, origin = 1) => { if (x > force[n]) { force[n] = x; by[n] = k; from[n] = origin } };
     senses.forEach(({ id, share, force: own }, k) => {
       if (id === undefined) return;
-      if (!own) this.eachClue(id, (n, x) => offer(n, share * x, k));
+      if (!own) {
+        this.eachClue(id, (n, x) => offer(n, share * x, k));
+        for (const [n, x] of this.situations.get(id) ?? []) offer(n, share * x, k, 3);
+      }
       else if (this.clueAt.has(id)) offer(this.clueAt.get(id), own, k);
     });
     for (let n = 0; n < score.length; n++) {
       const computed = ALONE * score[n], agree = AGREE * Math.min(force[n], computed);
-      if (force[n] > computed) { via[n] = by[n]; byPlayers[n] = 1 } else if (force[n]) byPlayers[n] = 2;   // 2 : donné par les joueurs, mais plus faible que le calcul
+      if (force[n] > computed) { via[n] = by[n]; byPlayers[n] = from[n] } else if (from[n] === 1) byPlayers[n] = 2;   // 1 : donné par les joueurs ; 2 : aussi, mais plus faible que le calcul ; 3 : écrit à la main
       score[n] = Math.min(100, Math.max(force[n], computed) + agree);
     }
     return byPlayers;

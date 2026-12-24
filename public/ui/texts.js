@@ -4,7 +4,7 @@ export const t = {
   updateReady: "Nouvelle version disponible", updateHelp: "Touche ici pour l'utiliser. Ta partie est gardée.", version: d => `Version du ${d}`,
   why: {
     trap: "Piège :", often: "souvent associés par les joueurs", some: "associés par des joueurs", few: "rarement associés par les joueurs, lien fragile",
-    computed: "sens proches d'après le calcul, sans confirmation de joueurs", both: "sens proches, et associés par des joueurs", common: w => `en commun : ${w}`,
+    computed: "sens proches d'après le calcul, sans confirmation de joueurs", both: "sens proches, et associés par des joueurs", situation: "vont ensemble dans la vie courante", common: w => `en commun : ${w}`,
     expression: v => `dans l'expression « ${v} »`, bounce: (v, p, c) => `« ${v} », et ${p} va avec ${c.toLowerCase()}`,
     sense: v => `au sens de « ${v} »`, spelling: v => `s'écrit comme « ${v} », aux accents près`, verb: v => `peut venir du verbe « ${v} »`, sound: v => `se prononce comme « ${v} »`,
     clueVia: (c, v) => `${c.toLowerCase()} compris comme « ${v} »`,

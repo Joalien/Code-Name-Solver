@@ -1,6 +1,6 @@
 // Règles du jeu et note d'un indice : ni affichage, ni langue, ni photo.
 // Couleurs : B bleu, R rouge, N neutre, X assassin.
-export const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+export const norm = s => String(s ?? "").replace(/œ/gi, "oe").normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 export const rotate = colors => colors.map((_, i) => colors[(4 - i % 5) * 5 + Math.floor(i / 5)]);
 
 const DANGER = { X: 3, enemy: 1, N: .4 };
