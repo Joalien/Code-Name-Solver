@@ -1,6 +1,6 @@
 // Hors ligne : le code vient du réseau, sinon du cache ; les gros fichiers (mots, lecture) viennent du cache.
 // Changer HEAVY quand public/lex ou public/vendor change.
-const SHELL = "shell", HEAVY = "heavy-1";
+const SHELL = "shell", HEAVY = "heavy-2";
 const FILES = ["/", "/ui/style.css", "/ui/app.js", "/ui/board.js", "/ui/list.js", "/ui/common.js", "/ui/i18n.js", "/ui/framer.js", "/core/rules.js", "/core/lexicon.js",
   "/vision/warp.js", "/vision/lattice.js", "/vision/patches.js", "/vision/colors.js", "/vision/words.js", "/vision/snap.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 addEventListener("install", e => { skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))) });

@@ -1,22 +1,61 @@
 import { norm, isLegal, rateClue, rateLink } from "./rules.js";
 
+const SENSE = .75, SOUND = .7;      // part gardée quand le lien passe par un autre sens, ou par un homophone
+const CIRCLE = 45, TIE = .33;       // voisins examinés pour séparer les sens, et proximité qui les réunit
+
 // Base de proximité : un vecteur par mot, comparé par cosinus (0 = sans rapport, 100 = identique).
 export class Lexicon {
-  constructor({ dim, mots, indices }, bytes) {
-    this.dim = dim; this.words = mots; this.v = bytes; this.index = new Map();
+  constructor({ dim, mots, indices, homophones = {} }, bytes) {
+    this.dim = dim; this.words = mots; this.homophones = homophones; this.index = new Map(); this.links = new Map(); this.meanings = new Map(); this.sounds = true;
+    this.v = new Float32Array(bytes.length);
+    for (let i = 0; i < mots.length; i++) {
+      let t = 0; for (let k = i * dim; k < (i + 1) * dim; k++) t += bytes[k] ** 2;
+      t = Math.sqrt(t); for (let k = i * dim; k < (i + 1) * dim; k++) this.v[k] = bytes[k] / t;
+    }
     this.clues = mots.map((_, i) => i).filter(i => indices[i] === "1");
-    this.len = mots.map((_, i) => { let t = 0; for (let k = i * dim; k < (i + 1) * dim; k++) t += bytes[k] ** 2; return Math.sqrt(t) });
     mots.forEach((w, i) => { for (const k of [w.toUpperCase(), norm(w)]) if (!this.index.has(k)) this.index.set(k, i) });
   }
   find(word) {
     const w = word.trim().toUpperCase(), n = norm(w);
     return [w, n, n.replace(/[SX]$/, ""), n.replace(/AUX$/, "AL")].map(k => this.index.get(k)).find(i => i !== undefined) ?? -1;
   }
-  near(a, b) {
-    let t = 0; const { dim, v } = this;
-    for (let k = 0, x = a * dim, y = b * dim; k < dim; k++) t += v[x + k] * v[y + k];
-    return Math.max(0, 100 * t / (this.len[a] * this.len[b]));
+  vector(i) { return this.v.subarray(i * this.dim, (i + 1) * this.dim) }
+  near(a, b) { return Math.max(0, 100 * dot(this.vector(a), this.vector(b))) }
+
+  // Les sens d'un mot : lui-même, puis chaque groupe de voisins qui ne se ressemblent pas entre eux
+  // (SOURIS : le rongeur, le clavier), puis les mots qui se prononcent pareil (MER : mère, maire).
+  senses(id) {
+    if (this.meanings.has(id)) return this.meanings.get(id);
+    const self = this.vector(id), word = this.words[id], list = [{ vector: self, share: 1, via: null }];
+    const circle = this.words.map((w, i) => ({ i, s: i === id ? 0 : dot(self, this.vector(i)) })).filter(k => k.s > .3)
+      .sort((a, b) => b.s - a.s).filter(k => isLegal(this.words[k.i], [word])).slice(0, CIRCLE);
+    const groups = [];
+    for (const k of circle) {
+      const v = this.vector(k.i), best = groups.map(g => ({ g, s: dot(v, unit(g.sum)) })).sort((a, b) => b.s - a.s)[0];
+      if (best?.s > TIE) { best.g.sum.forEach((x, d) => best.g.sum[d] = x + v[d]); best.g.of.push(k.i) }
+      else groups.push({ sum: Float32Array.from(v), of: [k.i] });
+    }
+    if (groups.length > 1) for (const g of groups) if (g.of.length >= 2) list.push({ vector: unit(g.sum), share: SENSE, via: this.words[g.of[0]] });
+    for (const w of this.homophones[word] ?? []) list.push({ vector: this.vector(this.index.get(w.toUpperCase())), share: SOUND, via: w, sound: true });
+    this.meanings.set(id, list);
+    return list;
   }
+
+  // Proximité d'un mot du plateau avec chaque indice possible, par son meilleur sens. Calculée une fois par mot.
+  linksOf(id) {
+    const key = id + (this.sounds ? "♪" : "");
+    let row = this.links.get(key);
+    if (!row) {
+      const senses = this.senses(id).filter(s => this.sounds || !s.sound), score = new Float32Array(this.clues.length), via = new Uint8Array(this.clues.length);
+      this.clues.forEach((c, n) => {
+        const v = this.vector(c);
+        senses.forEach((s, k) => { const x = 100 * s.share * dot(s.vector, v); if (x > score[n]) { score[n] = x; via[n] = k } });
+      });
+      this.links.set(key, row = { senses, score, via });
+    }
+    return row;
+  }
+
   solve(cards, boardWords, team, style, count) {
     return this.rank(cards, boardWords, (known, scores) => rateClue(known, scores, team, style), count);
   }
@@ -24,13 +63,15 @@ export class Lexicon {
     return this.rank(cards, cards.map(k => k.word), rateLink, count);
   }
   // Classe tous les indices possibles, en écartant ceux qui redisent un indice déjà retenu.
-  rank(cards, forbidden, rate, count) {
-    const known = cards.map(k => ({ ...k, id: this.find(k.word) })).filter(k => k.id >= 0);
+  rank(cards, boardWords, rate, count) {
+    const known = cards.map(k => ({ ...k, id: this.find(k.word) })).filter(k => k.id >= 0), rows = known.map(k => this.linksOf(k.id));
+    // Dire à voix haute un homophone d'un mot du plateau reviendrait à dire ce mot.
+    const forbidden = [...boardWords, ...known.flatMap(k => this.homophones[this.words[k.id]] ?? [])];
     const rated = [];
-    for (const i of this.clues) {
-      const r = rate(known, known.map(k => this.near(i, k.id)));
-      if (r) rated.push({ ...r, id: i, clue: this.words[i].toUpperCase() });
-    }
+    this.clues.forEach((id, n) => {
+      const r = rate(known.map((k, j) => ({ ...k, sense: rows[j].senses[rows[j].via[n]] })), rows.map(row => row.score[n]));
+      if (r) rated.push({ ...r, id, clue: this.words[id].toUpperCase() });
+    });
     rated.sort((a, b) => b.value - a.value);
     const kept = [];
     for (const c of rated) {
@@ -40,3 +81,6 @@ export class Lexicon {
     return kept;
   }
 }
+
+function dot(a, b) { let t = 0; for (let k = 0; k < a.length; k++) t += a[k] * b[k]; return t }
+function unit(v) { const n = Math.sqrt(dot(v, v)); return v.map(x => x / n) }

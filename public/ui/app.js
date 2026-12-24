@@ -15,10 +15,19 @@ function openTab(name) {
 document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => openTab(b.dataset.tab));
 openTab(store.read(TAB) === "list" ? "list" : "board");
 
+// ---------- Homophones : un seul réglage pour les deux onglets ----------
+const SOUNDS = "code-name-solver-sounds", boxes = document.querySelectorAll("[data-sounds]");
+let lexicon = null, sounds = store.read(SOUNDS) !== false;
+function setSounds(on) {
+  sounds = on; store.write(SOUNDS, on); boxes.forEach(b => b.checked = on);
+  if (lexicon) { lexicon.sounds = on; setBoardLexicon(lexicon); setListLexicon(lexicon) }
+}
+boxes.forEach(b => b.onchange = () => setSounds(b.checked));
+
 // ---------- Langue et base de mots ----------
 let current = null;
 async function setLang(lang) {
-  current = lang;
+  current = lang; lexicon = null;
   const t = texts(lang);
   document.documentElement.lang = lang; document.title = t.title; $("lang").value = lang;
   document.querySelectorAll("[data-i18n]").forEach(n => n.textContent = t[n.dataset.i18n]);
@@ -28,8 +37,8 @@ async function setLang(lang) {
   try {
     const [meta, buf] = await Promise.all([get(`/lex/${lang}.json`).then(r => r.json()), get(`/lex/${lang}.bin`).then(r => r.arrayBuffer())]);
     if (current !== lang) return;
-    const lexicon = new Lexicon(meta, new Int8Array(buf));
-    setBoardLexicon(lexicon); setListLexicon(lexicon); keepOffline(lang);
+    lexicon = new Lexicon(meta, new Int8Array(buf));
+    setSounds(sounds); keepOffline(lang);
   } catch (e) { console.error(e); if (current === lang) for (const id of ["status", "listStatus"]) say($(id), t.loadFailed, true) }
 }
 $("lang").onchange = e => setLang(e.target.value);

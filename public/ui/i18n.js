@@ -1,6 +1,7 @@
 export const LANGS = ["fr", "en"];
 const TEXT = {
   fr: {
+    sounds: "Accepter les homophones (mer, mère, maire)",
     tabBoard: "Plateau", tabList: "Liste", finding: "Recherche des cartes…",
     notFoundWords: "Je n'ai pas trouvé les 25 cartes. Reprends la photo bien au-dessus, plateau entier et net.", notFoundKey: "Je n'ai pas trouvé les 25 cases. Reprends la photo bien au-dessus, carte-clé entière et proche.",
     frameBtn: "Montrer moi-même la grille", installPitch: "Installe-la sur ton téléphone : son icône, plein écran, même sans réseau.",
@@ -13,7 +14,7 @@ const TEXT = {
     example: "Plateau d'exemple. Prends tes deux photos depuis ta place, bien au-dessus.",
     hintReveal: "Touche une carte quand elle est révélée.", hintEdit: "Touche la case à corriger.",
     rotate: "Tourner les couleurs ↻", edit: "Corriger une case", clues: "Indices", style: "Style de jeu", low: "Prudent", mid: "Équilibré", high: "Audacieux",
-    more: "Voir d'autres indices", scale: "Le chiffre après chaque mot mesure sa proximité avec l'indice, sur 100.",
+    more: "Voir d'autres indices", scale: "Le chiffre après chaque mot mesure sa proximité avec l'indice, sur 100. Entre parenthèses, le sens du mot qui fait le lien.",
     unofficial: "Compagnon non officiel, sans lien avec l'éditeur du jeu.", sources: "Mots :",
     install: "Installer l'app", installHelp: "Pour l'installer : menu du navigateur, puis « Ajouter à l'écran d'accueil ».",
     frameWords: "Place les coins sur les bords des 25 cartes", frameKey: "Place les coins sur les bords des 25 cases", frameHelp: "Fais glisser près d'un coin pour le déplacer. Chaque case doit contenir une carte.",
@@ -30,6 +31,7 @@ const TEXT = {
     reading: "Lecture des mots…", badPhoto: "Cette photo ne peut pas être ouverte. Essaie en JPEG ou PNG.", readFailed: "La lecture a échoué. Vérifie ta connexion, puis reprends la photo.",
   },
   en: {
+    sounds: "Allow words that sound alike (night, knight)",
     tabBoard: "Board", tabList: "List", finding: "Looking for the cards…",
     notFoundWords: "I could not find the 25 cards. Retake the photo from well above, with the whole board sharp.", notFoundKey: "I could not find the 25 squares. Retake the photo from above, close to the whole key card.",
     frameBtn: "Show the grid myself", installPitch: "Install it on your phone: its own icon, full screen, even offline.",
@@ -42,7 +44,7 @@ const TEXT = {
     example: "Example board. Take both photos from your seat, from well above.",
     hintReveal: "Tap a card once it is revealed.", hintEdit: "Tap the square to fix.",
     rotate: "Rotate colors ↻", edit: "Fix a square", clues: "Clues", style: "Play style", low: "Careful", mid: "Balanced", high: "Bold",
-    more: "Show more clues", scale: "The number after each word is its closeness to the clue, out of 100.",
+    more: "Show more clues", scale: "The number after each word is its closeness to the clue, out of 100. In brackets, the meaning that makes the link.",
     unofficial: "Unofficial companion, not affiliated with the game's publisher.", sources: "Words:",
     install: "Install the app", installHelp: "To install: open the browser menu, then “Add to Home screen”.",
     frameWords: "Put the corners on the edges of the 25 cards", frameKey: "Put the corners on the edges of the 25 squares", frameHelp: "Drag near a corner to move it. Each cell should hold one card.",

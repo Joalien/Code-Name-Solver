@@ -25,6 +25,26 @@ def french(lexique):
             if r["cgram"] in ("NOM", "ADJ") and q >= CLUE_FREQ and len(w) >= 3 and w not in BLOCK and w.isalpha(): clue.add(w)
     return freq, clue
 
+def homophones_fr(lexique, known, freq):
+    """Mots qui se prononcent pareil sans s'écrire pareil (mer, mère, maire)."""
+    sound = {}
+    with open(lexique, encoding="utf-8") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            w = r["ortho"].lower()
+            if w in known and freq.get(w, 0) >= 3 and r["cgram"] in ("NOM", "ADJ") and r["nombre"] != "p" and w not in BLOCK: sound.setdefault(r["phon"], set()).add(w)
+    pairs = {}
+    for group in sound.values():
+        for w in group:
+            if len(group) > 1: pairs.setdefault(w, set()).update(group - {w})
+    return {w: sorted(o, key=lambda x: -freq[x])[:4] for w, o in pairs.items()}
+
+# Les listes anglaises n'ont pas la prononciation : paires courantes, écrites à la main.
+HOMOPHONES_EN = """knight night|sea see|son sun|flour flower|mail male|tail tale|sail sale|bear bare|deer dear|hare hair|pear pair|plane plain|rain reign rein|right write rite|rose rows|steel steal|stake steak|waist waste|weak week|witch which|wood would|whale wail|cell sell|cent scent sent|bored board|break brake|bow bough|buy bye|cereal serial|chord cord|core corps|court caught|die dye|duel dual|fair fare|feat feet|fir fur|flea flee|foul fowl|gate gait|great grate|heal heel|hole whole|horse hoarse|idol idle|key quay|knot not|lead led|leak leek|made maid|medal meddle|meat meet|minor miner|mussel muscle|nose knows|oar ore|pail pale|pain pane|peace piece|peak peek|pole poll|pray prey|principal principle|prophet profit|role roll|root route|scene seen|shore sure|sole soul|stair stare|storey story|tea tee|tide tied|toe tow|vein vain vane|war wore|way weigh|yoke yolk|check cheque|currant current|berry bury|ball bawl|beach beech|beat beet|boar bore|carrot carat|chilli chilly|creak creek|dough doe|eye i|fairy ferry|genes jeans|hall haul|heir air|hymn him|links lynx|loot lute|mane main|moose mousse|naval navel|pause paws|pistol pistil|plum plumb|sauce source|sword soared|throne thrown|tire tyre|wine whine|bread bred|cymbal symbol"""
+
+def homophones_en(known):
+    groups = [[w for w in g.split() if w in known] for g in HOMOPHONES_EN.split("|")]
+    return {w: [x for x in g if x != w] for g in groups if len(g) > 1 for w in g}
+
 def english(counts, wordnet):
     """Le mot compte comme nom ou adjectif si c'est son emploi le plus courant d'après WordNet."""
     use, total, freq, clue = {}, 0, {}, set()
@@ -65,4 +85,6 @@ Q = np.round(M / np.abs(M).max(axis=1, keepdims=True) * 127).astype(np.int8)
 QN = Q / np.linalg.norm(Q, axis=1, keepdims=True)
 print("erreur max d'arrondi:", np.abs((QN[:300] @ QN[:300].T) - (M[:300] @ M[:300].T)).max())
 Q.tofile(f"{out}/{lang}.bin")
-json.dump({"dim": M.shape[1], "mots": order, "indices": "".join("1" if w in clue else "0" for w in order)}, open(f"{out}/{lang}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+same = homophones_fr(lists[0], set(order), freq) if lang == "fr" else homophones_en(set(order))
+print("homophones:", len(same), {w: same.get(w) for w in ("mer", "vert", "sun")})
+json.dump({"dim": M.shape[1], "homophones": same, "mots": order, "indices": "".join("1" if w in clue else "0" for w in order)}, open(f"{out}/{lang}.json", "w"), ensure_ascii=False, separators=(",", ":"))

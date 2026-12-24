@@ -62,6 +62,14 @@ test("le mode liste relie tous les mots et s'écarte des mots à éviter", () =>
   assert.ok(kept.every(c => c.clue !== "SKI" && c.targets.length === 3));
   assert.deepEqual(fr.link([{ word: "ski", avoid: true }], 4), []);
 });
+test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", () => {
+  const fr = load("fr"), via = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], sense: row.senses[row.via[n]] } };
+  assert.ok(via("souris", "ordinateur").s > 45 && via("souris", "chat").s > 45);
+  assert.ok(via("cellule", "prison").s > 60 && via("cellule", "biologie").s > 60);
+  assert.equal(via("mer", "famille").sense.via, "mère");
+  assert.ok(fr.link([{ word: "mer" }], 20).every(c => !["MAIRE", "MÈRE"].includes(c.clue)));
+  fr.sounds = false; assert.ok(via("mer", "famille").s < 15);
+});
 test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
   for (const l of LANGS) {
     assert.deepEqual(Object.keys(texts(l)).sort(), Object.keys(texts("fr")).sort());
