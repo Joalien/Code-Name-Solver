@@ -29,6 +29,6 @@ jobs:
       - run: npm ci
       - run: npm run deploy
         env:
-          # Jeton limité au seul Worker « code-solver » (rôle Editor).
+          # Jeton limité au seul Worker « code-name-solver » (rôle Editor).
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

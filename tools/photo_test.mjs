@@ -49,12 +49,12 @@ for (const lang of ["fr", "en"]) {
     const words = WORDS[lang].split(","), shot = await photo(words.map(card), 14, turn), t0 = Date.now();
     if (turn) { shot.quad = [2, 3, 0, 1].map(i => shot.quad[i]) }
     await send("#inWords", shot, !turn && lang === "fr"); await page.waitForSelector("#bar:not([hidden])"); await page.waitForSelector("#bar", { state: "hidden", timeout: 180000 });
-    const got = await page.evaluate(() => JSON.parse(localStorage["maitre-espion"]).words), want = turn ? [...words].reverse() : words;
+    const got = await page.evaluate(() => JSON.parse(localStorage["code-name-solver"]).words), want = turn ? [...words].reverse() : words;
     console.log(`${lang} ${turn}° mots justes : ${got.filter((w, i) => w === want[i]).length}/25 en ${Date.now() - t0} ms`, got.map((w, i) => w === want[i] ? null : `${want[i]}→${w}`).filter(Boolean).join(" "));
   }
   await send("#inKey", await photo(COLORS.map(c => `<div style="height:190px;border-radius:12px;background:${HEX[c]}"></div>`), 10));
   await page.waitForTimeout(500);
-  console.log(lang, "couleurs justes :", (await page.evaluate(() => JSON.parse(localStorage["maitre-espion"]).colors)).filter((c, i) => c === COLORS[i]).length + "/25", "|", await page.locator("#status").textContent());
+  console.log(lang, "couleurs justes :", (await page.evaluate(() => JSON.parse(localStorage["code-name-solver"]).colors)).filter((c, i) => c === COLORS[i]).length + "/25", "|", await page.locator("#status").textContent());
   console.log("largeur", await page.evaluate(() => document.documentElement.scrollWidth));
   if (lang === "en") {
     await page.waitForTimeout(3000); await ctx.setOffline(true); srv.closeAllConnections(); await page.reload(); await page.waitForSelector(".clue", { timeout: 15000 });

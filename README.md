@@ -1,4 +1,4 @@
-# Maître-Espion / Spymaster Clues
+# Code Name Solver
 
 Propose des indices à un maître-espion de Codenames à partir de deux photos : les 25 mots et la carte-clé.
 Site statique installable sur téléphone (PWA), en français et en anglais. Tout se calcule sur l'appareil ; aucune photo n'est envoyée.

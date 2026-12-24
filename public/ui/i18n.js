@@ -1,7 +1,7 @@
 export const LANGS = ["fr", "en"];
 const TEXT = {
   fr: {
-    title: "Maître-Espion", team: "Mon équipe", B: "Bleu", R: "Rouge", N: "Neutre", X: "Noir",
+    title: "Code Name Solver", team: "Mon équipe", B: "Bleu", R: "Rouge", N: "Neutre", X: "Noir",
     photoWords: "Photo des mots", photoWordsSub: "Les 25 cartes", photoKey: "Photo des couleurs", photoKeySub: "La carte-clé", photoDone: "Lue. Toucher pour refaire",
     example: "Plateau d'exemple. Prends tes deux photos depuis ta place, bien au-dessus.",
     hintReveal: "Touche une carte quand elle est révélée.", hintEdit: "Touche la case à corriger.",
@@ -23,7 +23,7 @@ const TEXT = {
     reading: "Lecture des mots…", badPhoto: "Cette photo ne peut pas être ouverte. Essaie en JPEG ou PNG.", readFailed: "La lecture a échoué. Vérifie ta connexion, puis reprends la photo.",
   },
   en: {
-    title: "Spymaster Clues", team: "My team", B: "Blue", R: "Red", N: "Neutral", X: "Black",
+    title: "Code Name Solver", team: "My team", B: "Blue", R: "Red", N: "Neutral", X: "Black",
     photoWords: "Photo of the words", photoWordsSub: "The 25 cards", photoKey: "Photo of the colors", photoKeySub: "The key card", photoDone: "Read. Tap to redo",
     example: "Example board. Take both photos from your seat, from well above.",
     hintReveal: "Tap a card once it is revealed.", hintEdit: "Tap the square to fix.",

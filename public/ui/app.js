@@ -5,7 +5,7 @@ import { readerFiles, readWords } from "../vision/words.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "./i18n.js";
 import { framePhoto } from "./framer.js";
 
-const KEY = "maitre-espion", $ = id => document.getElementById(id);
+const KEY = "code-name-solver", $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n };
 const example = lang => ({ example: true, lang, team: "B", bold: "mid", words: EXAMPLE_WORDS[lang].split(","), colors: [..."NRBNBBRRNBRBBNBRBRNXNBRRN"], out: Array(25).fill(false) });
 

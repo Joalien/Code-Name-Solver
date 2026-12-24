@@ -1,5 +1,5 @@
 {
-  "name": "Maître-Espion", "short_name": "Maître-Espion", "id": "/", "start_url": "/", "display": "standalone",
+  "name": "Code Name Solver", "short_name": "Code Name Solver", "id": "/", "start_url": "/", "display": "standalone",
   "background_color": "#e3e9ec", "theme_color": "#e3e9ec",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
