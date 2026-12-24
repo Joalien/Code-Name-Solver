@@ -30,7 +30,7 @@ document.querySelectorAll("[data-text]").forEach(n => n.textContent = t[n.datase
 document.querySelectorAll("[data-label]").forEach(n => n.setAttribute("aria-label", t[n.dataset.label]));
 
 // La version est dans l'adresse : pendant une mise en ligne, un téléphone ne peut pas garder l'ancienne base sous le nouveau nom.
-const LEX = "/lex/11/";
+const LEX = "/lex/12/";
 async function loadLexicon() {
   const get = async name => { const r = await fetch(LEX + name); if (!r.ok) throw new Error(name); return r };
   try {

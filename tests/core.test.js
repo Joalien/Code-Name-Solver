@@ -10,8 +10,8 @@ import { squareToQuad } from "../public/vision/warp.js";
 import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS } from "../public/ui/texts.js";
 
-const read = f => { const b = readFileSync("public/lex/11/" + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
-const load = () => new Lexicon(JSON.parse(readFileSync("public/lex/11/mots.json")), new Int8Array(read("vecteurs.bin")), read("liens.bin"));
+const read = f => { const b = readFileSync("public/lex/12/" + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
+const load = () => new Lexicon(JSON.parse(readFileSync("public/lex/12/mots.json")), new Int8Array(read("vecteurs.bin")), read("liens.bin"));
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
 
 test("un indice de la même famille qu'un mot du plateau est refusé", () => {
@@ -92,6 +92,11 @@ test("les liens de situation comblent ce que joueurs et calcul ignorent", () => 
   assert.equal(at("costume", "entreprise").players, 3);
   assert.ok(![...fr.expressions.values()].flat().some(([, , text]) => text === "aller à pas de poule"));
   assert.ok(at("citrouille", "cendrillon").s >= 28);
+});
+test("une paire exclue ne relie plus ses deux mots, sans toucher aux autres liens", () => {
+  const fr = load(), s = (word, clue) => fr.linkAt(fr.linksOf(fr.find(word)), fr.clueAt.get(fr.find(clue))).s;
+  for (const clue of ["armement", "casque"]) assert.ok(s("salade", clue) < 20, clue);
+  assert.ok(s("salade", "tomate") > 50 && s("casque", "moto") > 50);
 });
 test("les mots du jeu qui manquaient à la base sont reconnus, « œ » compris", () => {
   const fr = load();

@@ -1,8 +1,8 @@
-"""Ajoute à une base les liens écrits à la main (tools/situations.txt), retire les expressions de tools/exclusions.txt, et complète les mots du jeu qui manquaient.
+"""Ajoute à une base les liens écrits à la main (tools/situations.txt), retire les expressions et les paires de mots de tools/exclusions.txt, et complète les mots du jeu qui manquaient.
 
-python3 tools/build_situations.py data/nb_fr.txt data/lex/10 public/lex/11
+python3 tools/build_situations.py data/nb_fr.txt data/lex/10 public/lex/12
 
-La base d'arrivée est la copie de celle de départ : ni les vecteurs ni les associations de joueurs ne changent.
+La base d'arrivée est la copie de celle de départ : les vecteurs et les autres associations de joueurs ne changent pas.
 """
 import json, os, re, sys
 from collections import Counter
@@ -52,6 +52,18 @@ for line in lines("situations.txt"):
 base["situations"] = [[x for p, l in sorted(pairs.items()) if l == level for x in p] for level in (0, 1)]   # paires à plat : liens forts, puis moyens
 gone = set(lines("exclusions.txt")); before = len(base["expressions"])
 base["expressions"] = [e for e in base["expressions"] if e[3] not in gone]
+
+# Paires à ignorer : leurs deux liens sortent de liens.bin.
+split = base["indices"].count("1"); rank, seen = {}, [0, split]
+for i, c in enumerate(base["indices"]): rank[i] = seen[c != "1"]; seen[c != "1"] += 1
+sizes = np.frombuffer(links, np.uint16, len(words)).copy(); total = int(sizes.sum()); starts = np.concatenate([[0], np.cumsum(sizes, dtype=np.int64)])
+linked, force = np.frombuffer(links, np.uint16, total, 2 * len(words)), np.frombuffer(links, np.uint8, total, 2 * len(words) + 2 * total)
+keep = np.ones(total, bool)
+for a, b in (map(str.strip, l.split("/")) for l in gone if "/" in l):
+    for x, y in ((ix[a], ix[b]), (ix[b], ix[a])):
+        at = starts[x] + np.flatnonzero(linked[starts[x]:starts[x + 1]] == rank[y]); keep[at] = False; sizes[x] -= len(at)
+links = sizes.tobytes() + linked[keep].tobytes() + force[keep].tobytes()
+print("liens de joueurs retirés :", int((~keep).sum()))
 
 os.makedirs(out, exist_ok=True)
 vectors.tofile(f"{out}/vecteurs.bin"); open(f"{out}/liens.bin", "wb").write(links)

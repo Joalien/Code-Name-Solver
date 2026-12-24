@@ -29,7 +29,7 @@ Mettre dans `data/` (hors Git) les lignes `/c/fr/` de
 [numberbatch-19.08.txt.gz](https://conceptnet.s3.amazonaws.com/downloads/2019/numberbatch/numberbatch-19.08.txt.gz) et `Lexique383.tsv`,
 puis lancer `tools/build_lex.py`. Ajouter ensuite les associations de joueurs de [JeuxDeMots](https://www.jeuxdemots.org/jdm-about.php) :
 `tools/jdm_filter.py`, puis `tools/build_links.py`, qui y joint les expressions (« masque de ski »).
-Enfin, `tools/build_situations.py` ajoute les liens écrits à la main (`tools/situations.txt` : COSTUME et ENTREPRISE) et retire les expressions de `tools/exclusions.txt`.
+Enfin, `tools/build_situations.py` ajoute les liens écrits à la main (`tools/situations.txt` : COSTUME et ENTREPRISE) et retire les expressions et les paires de mots de `tools/exclusions.txt`.
 L'en-tête de chaque script donne la commande.
 
 ## Licences des données

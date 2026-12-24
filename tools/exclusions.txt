@@ -1,2 +1,6 @@
-# Expressions de JeuxDeMots à ignorer, une par ligne.
+# Ce qu'il faut ignorer dans JeuxDeMots, une ligne par cas : une expression, ou deux mots séparés par « / ».
 aller à pas de poule
+# La salade est aussi un casque du XVe siècle : juste, mais personne n'y pense.
+salade / armement
+salade / casque
+salade / arme

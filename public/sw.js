@@ -1,6 +1,6 @@
 // Hors ligne : le code vient du réseau, sinon du cache ; les gros fichiers (mots, lecture) viennent du cache.
 // Une nouvelle base de mots va dans un nouveau dossier public/lex/<version> (voir LEX dans ui/app.js) ; changer alors HEAVY aussi, pour effacer l'ancienne.
-const SHELL = "shell", HEAVY = "heavy-11";
+const SHELL = "shell", HEAVY = "heavy-12";
 const FILES = ["/", "/ui/style.css", "/ui/app.js", "/ui/board.js", "/ui/list.js", "/ui/common.js", "/ui/texts.js", "/ui/framer.js", "/core/rules.js", "/core/lexicon.js", "/core/draw.js",
   "/vision/warp.js", "/vision/lattice.js", "/vision/patches.js", "/vision/colors.js", "/vision/words.js", "/vision/snap.js", "/manifest.webmanifest", "/icons/icon-192.png"];
 addEventListener("install", e => { skipWaiting(); e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))) });
