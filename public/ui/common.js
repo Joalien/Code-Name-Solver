@@ -1,4 +1,4 @@
-import { texts } from "./i18n.js";
+import { t } from "./texts.js";
 
 export const $ = id => document.getElementById(id);
 export const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n };
@@ -16,7 +16,7 @@ function path(s) {
 const link = k => `${k.word} ${Math.round(k.s)}${path(k.sense)}`;
 
 // Dit pourquoi un mot et l'indice vont ensemble. Un lien faible ou calculé est complété par ce que les deux ont en commun.
-function reason(k, clue, lexicon, t) {
+function reason(k, clue, lexicon) {
   const { via, kind, partner, clueVia, players } = k.sense, parts = [];
   if (kind === "bounce") parts.push(t.why.bounce(via, partner, clue.clue));
   else if (kind !== "self") parts.push(t.why[kind](via));
@@ -31,15 +31,15 @@ function reason(k, clue, lexicon, t) {
 
 // Un indice proposé : le mot, le nombre, les mots visés et le piège. `threatName` nomme la couleur du piège.
 // Choisi (`open`), il détaille la raison de chaque lien.
-export function clueCard(clue, lang, lexicon, open, threatName) {
-  const t = texts(lang), d = el("button", "clue"), h = el("span", "head"), k = clue.threat, near = k && k.s >= clue.targets.at(-1).s - 6;
+export function clueCard(clue, lexicon, open, threatName) {
+  const d = el("button", "clue"), h = el("span", "head"), k = clue.threat, near = k && k.s >= clue.targets.at(-1).s - 6;
   h.append(el("span", "", clue.clue), el("span", "", clue.targets.length));
   d.setAttribute("aria-pressed", open);
   if (open) {
     const list = el("span", "whys");
     for (const x of k ? [...clue.targets, k] : clue.targets) {
       const line = el("span", "why" + (x === k ? " trap" : ""));
-      line.append(el("b", "", `${x === k ? t.why.trap + " " : ""}${x.word} ${Math.round(x.s)}`), el("span", "", reason(x, clue, lexicon, t)));
+      line.append(el("b", "", `${x === k ? t.why.trap + " " : ""}${x.word} ${Math.round(x.s)}`), el("span", "", reason(x, clue, lexicon)));
       list.append(line);
     }
     d.append(h, list);

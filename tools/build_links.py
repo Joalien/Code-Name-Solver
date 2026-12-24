@@ -1,6 +1,6 @@
-"""Ajoute à la base française les associations de JeuxDeMots (public/lex/<version>/fr.links.bin) et ses expressions.
+"""Ajoute à la base les associations de JeuxDeMots (public/lex/<version>/liens.bin) et ses expressions.
 
-python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv public/lex/9
+python3 tools/build_links.py data/jdm/r0.tsv data/jdm/r11.tsv public/lex/10
 
 r11.tsv : la relation « r_locution » (…-LEXICALNET-JEUXDEMOTS-R11.txt.zip), convertie en UTF-8.
 
@@ -10,7 +10,7 @@ Un mot lié est un rang : d'abord les indices possibles, puis les autres mots de
 import html, json, math, re, sys
 import numpy as np
 links, locutions, folder = sys.argv[1:]
-base = json.load(open(f"{folder}/fr.json", encoding="utf-8"))
+base = json.load(open(f"{folder}/mots.json", encoding="utf-8"))
 words = base["mots"]; ix = {w: i for i, w in enumerate(words)}
 clues = {i: n for n, i in enumerate(i for i, c in enumerate(base["indices"]) if c == "1")}
 ranks = dict(clues)
@@ -32,7 +32,7 @@ for (a, b), w in weight.items():
     if s >= LEAST: rows[a].append((min(95, round(s)), ranks[b]))
 split = len(clues)
 rows = [sorted((x for x in r if x[1] < split), reverse=True)[:MOST] + sorted((x for x in r if x[1] >= split), reverse=True)[:OTHERS] for r in rows]
-with open(f"{folder}/fr.links.bin", "wb") as f:
+with open(f"{folder}/liens.bin", "wb") as f:
     f.write(np.array([len(r) for r in rows], np.uint16).tobytes())
     f.write(np.array([c for r in rows for _, c in r], np.uint16).tobytes())
     f.write(np.array([s for r in rows for s, _ in r], np.uint8).tobytes())
@@ -70,7 +70,6 @@ for x, found in met.items():
 base["expressions"] = list(kept.values())
 base["vagues"] = [int(i) for i in np.nonzero(degree > 450)[0]]
 print("expressions :", len(kept), "mots vagues :", len(base["vagues"]))
-base["links"] = True
-json.dump(base, open(f"{folder}/fr.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+json.dump(base, open(f"{folder}/mots.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 print("liens :", sum(map(len, rows)), "mots sans lien :", sum(not r for r in rows))
 top = sorted(((degree[i], words[i]) for i in clues), reverse=True)[:40]; print("mots passe-partout :", [w for _, w in top])

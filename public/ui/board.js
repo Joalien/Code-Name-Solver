@@ -5,17 +5,17 @@ import { splitQuad } from "../vision/warp.js";
 import { readBoard, readWords } from "../vision/words.js";
 import { $, clueCard, el, say, store } from "./common.js";
 import { framePhoto } from "./framer.js";
-import { EXAMPLE_WORDS, LANGS, texts } from "./i18n.js";
+import { EXAMPLE_WORDS, t } from "./texts.js";
 
 // Onglet Plateau : photos, 25 cartes, indices.
 const KEY = "code-name-solver", REAL = "code-name-solver-real";
-const example = lang => ({ example: true, lang, team: "B", bold: "mid", words: EXAMPLE_WORDS[lang].split(","), colors: [..."NRBNBBRRNBRBBNBRBRNXNBRRN"], out: Array(25).fill(false) });
+const example = () => ({ example: true, team: "B", bold: "mid", words: EXAMPLE_WORDS, colors: [..."NRBNBBRRNBRBBNBRBRNXNBRRN"], out: Array(25).fill(false) });
 
-const complete = s => LANGS.includes(s?.lang) && [s.words, s.colors, s.out].every(a => a?.length === 25);
+// Une partie enregistrée en anglais, langue retirée depuis, ne se reprend pas.
+const complete = s => s && s.lang !== "en" && [s.words, s.colors, s.out].every(a => a?.length === 25);
 
 const saved = store.read(KEY);
-let state = complete(saved) ? saved : null, t = null, clues = [], selected = 0, shown = 4, editing = false, lexicon = null, lastPhoto = null;
-export const savedLang = () => state?.lang;
+let state = complete(saved) ? saved : example(), clues = [], selected = 0, shown = 4, editing = false, lexicon = null, lastPhoto = null;
 
 const live = () => state.words.map((word, i) => ({ word, color: state.colors[i], i })).filter(k => k.word && !state.out[k.i]);
 const tell = (text, warn) => say($("status"), text, warn);
@@ -69,18 +69,12 @@ function render() {
   $("editBtn").setAttribute("aria-pressed", editing);
   $("moreBtn").hidden = clues.length < shown || shown >= 20;
   $("clues").replaceChildren(...clues.map((c, i) => {
-    const d = clueCard(c, state.lang, lexicon, i === selected, k => t.names[k.color]);
+    const d = clueCard(c, lexicon, i === selected, k => t.names[k.color]);
     d.onclick = () => { selected = i; render() };
     return d;
   }));
 }
 
-export function setBoardLang(lang) {
-  state ??= example(lang);
-  state.lang = lang; t = texts(lang); lexicon = null;
-  if (state.example) state.words = EXAMPLE_WORDS[lang].split(",");
-  changed();
-}
 export function setBoardLexicon(lex) { lexicon = lex; solve() }
 
 // ---------- Photos ----------
@@ -93,7 +87,7 @@ async function openPhoto(file) {
 function leaveExample() {
   if (!state.example && !state.drawn) return;
   store.write(REAL, null);
-  state = { lang: state.lang, team: state.team, bold: state.bold, words: Array(25).fill(""), colors: Array(25).fill(""), out: Array(25).fill(false) };
+  state = { team: state.team, bold: state.bold, words: Array(25).fill(""), colors: Array(25).fill(""), out: Array(25).fill(false) };
 }
 const progress = p => { $("bar").hidden = p === null; if (p !== null) $("bar").value = p };
 
@@ -116,7 +110,7 @@ const words = {
   read(photo, cells) {
     if (!lexicon) throw new Error("lexicon not loaded");
     const step = p => { tell(t.reading); progress(p) };
-    return cells ? readWords(photo, cells, state.lang, lexicon, step) : readBoard(photo, state.lang, lexicon, step);
+    return cells ? readWords(photo, cells, lexicon, step) : readBoard(photo, lexicon, step);
   },
   apply(read) {
     leaveExample();
@@ -159,15 +153,15 @@ $("editBtn").onclick = () => { editing = !editing; render() };
 // Plateau au hasard, pour essayer. La vraie partie est mise de côté et se reprend quand on veut.
 $("drawBtn").onclick = () => {
   if (!state.drawn && !state.example) store.write(REAL, state);
-  state = { ...drawBoard(state.lang), lang: state.lang, team: state.team, bold: state.bold, out: Array(25).fill(false), drawn: true };
-  document.querySelectorAll(".photo span").forEach(n => n.textContent = t[n.dataset.i18n]);
+  state = { ...drawBoard(), team: state.team, bold: state.bold, out: Array(25).fill(false), drawn: true };
+  document.querySelectorAll(".photo span").forEach(n => n.textContent = t[n.dataset.text]);
   $("frameBtn").hidden = true; editing = false; changed();
 };
 $("backBtn").onclick = () => {
   const real = store.read(REAL);
   store.write(REAL, null);
   if (!complete(real)) return render();
-  state = { ...real, lang: state.lang }; changed();
+  state = real; changed();
 };
 $("moreBtn").onclick = () => { shown += 4; solve() };
 
@@ -186,3 +180,5 @@ $("dlg").onclose = () => {
   delete state.example;
   changed();
 };
+
+solve();

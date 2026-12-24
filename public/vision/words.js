@@ -4,22 +4,15 @@ import { quadImage, shrink } from "./warp.js";
 import { isWord, snap } from "./snap.js";
 
 const W = 480, H = 320;
-const TESS = { fr: "fra", en: "eng" };
-export const readerFiles = lang => ["tesseract.esm.min.js", "worker.min.js", TESS[lang] + ".traineddata.gz"].map(f => "/vendor/" + f);
-let engine = null, engineLang = null;
+export const READER_FILES = ["tesseract.esm.min.js", "worker.min.js", "fra.traineddata.gz"].map(f => "/vendor/" + f);
+let engine = null;
 
-async function getEngine(lang) {
-  if (engineLang !== lang) {
-    await engine?.then(w => w.terminate()).catch(() => {});
-    engineLang = lang;
-    engine = (async () => {
-      const { default: T } = await import("../vendor/tesseract.esm.min.js");
-      return T.createWorker(TESS[lang], 1, {
-        workerPath: "/vendor/worker.min.js", workerBlobURL: false, corePath: "/vendor", langPath: "/vendor", cacheMethod: "none",
-      });
-    })();
-    engine.catch(() => { engineLang = null });
-  }
+// Chargé à la première photo, puis gardé.
+function getEngine() {
+  engine ??= import("../vendor/tesseract.esm.min.js").then(({ default: T }) => T.createWorker("fra", 1, {
+    workerPath: "/vendor/worker.min.js", workerBlobURL: false, corePath: "/vendor", langPath: "/vendor", cacheMethod: "none",
+  }));
+  engine.catch(() => { engine = null });
   return engine;
 }
 
@@ -63,8 +56,8 @@ async function readCard(worker, image, lexicon, areas, flip, settled = false) {
 }
 
 // `known` : mots déjà lus sans ambiguïté pendant la recherche des cartes.
-export async function readWords(photo, cells, lang, lexicon, onProgress, known = []) {
-  const worker = await getEngine(lang), words = [];
+export async function readWords(photo, cells, lexicon, onProgress, known = []) {
+  const worker = await getEngine(), words = [];
   let flip = false;
   for (let i = 0; i < 25; i++) {
     const card = known[i] ? { word: known[i], side: flip } : await readCard(worker, quadImage(photo, cells[i], W, H), lexicon, [BAND, WHOLE], flip);
@@ -154,7 +147,7 @@ async function readByBands(photo, worker, lexicon, onProgress) {
 
 // Seconde piste : lire toute la photo et chercher une grille parmi les mots reconnus.
 const WORD_AT = .7;   // hauteur du mot principal sur une carte
-async function readByText(photo, worker, lang, lexicon, onProgress) {
+async function readByText(photo, worker, lexicon, onProgress) {
   for (const quarter of [0, 2, 1, 3]) {
     const view = quarter ? turned(photo, quarter) : photo, { image, scale } = shrink(view, 1800);
     await worker.setParameters({ tessedit_pageseg_mode: "11" });
@@ -162,14 +155,14 @@ async function readByText(photo, worker, lang, lexicon, onProgress) {
     const { good, points } = sightings(data, lexicon), grid = good >= 6 ? findLattice(points, 10) : null;
     if (!grid?.sure) continue;
     const known = grid.cells.map(p => p?.word && snap([{ text: p.word, confidence: 100 }], lexicon)?.word);
-    const words = await readWords(view, around(grid, scale, WORD_AT, 1 - WORD_AT), lang, lexicon, onProgress, known);
+    const words = await readWords(view, around(grid, scale, WORD_AT, 1 - WORD_AT), lexicon, onProgress, known);
     return quarter === 2 ? words.reverse() : words;
   }
   return null;
 }
 
 // Trouve et lit seul les 25 cartes, dans l'ordre où la photo les montre. Rend null si la grille n'est pas nette.
-export async function readBoard(photo, lang, lexicon, onProgress) {
-  const worker = await getEngine(lang);
-  return await readByBands(photo, worker, lexicon, onProgress) ?? readByText(photo, worker, lang, lexicon, onProgress);
+export async function readBoard(photo, lexicon, onProgress) {
+  const worker = await getEngine();
+  return await readByBands(photo, worker, lexicon, onProgress) ?? readByText(photo, worker, lexicon, onProgress);
 }

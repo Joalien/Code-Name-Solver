@@ -14,5 +14,4 @@ for (let i = 0; i < 25; i++) { await page.click("#drawBtn"); seen.add(await boar
 console.log("plateaux différents :", seen.size, "/ 25 |", (await page.locator("#clues .clue").first().innerText()).replace(/\n+/g, " · "));
 if (shot) await page.screenshot({ path: shot });
 await page.click("#backBtn"); console.log("partie reprise :", await board() === real, "| bouton caché :", !await page.locator("#backBtn").isVisible(), "| largeur", await page.evaluate(() => document.documentElement.scrollWidth));
-await page.selectOption("#lang", "en"); await page.waitForFunction(() => document.querySelector("#clues .clue")); await page.click("#drawBtn"); await page.waitForSelector("#clues .clue"); console.log("en :", (await page.locator("#clues .clue").first().innerText()).replace(/\n+/g, " · "));
 await browser.close(); srv.close();

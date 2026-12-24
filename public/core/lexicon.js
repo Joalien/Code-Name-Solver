@@ -9,7 +9,7 @@ const CIRCLE = 45, TIE = .33;       // voisins examinés pour séparer les sens,
 
 // Base de proximité : un vecteur par mot, comparé par cosinus (0 = sans rapport, 100 = identique).
 export class Lexicon {
-  constructor({ dim, mots, indices, homophones = {}, doubles = [], expressions = [], vagues = [] }, bytes, links = null) {
+  constructor({ dim, mots, indices, homophones, doubles, expressions, vagues }, bytes, links) {
     this.dim = dim; this.words = mots; this.homophones = homophones; this.vague = new Set(vagues); this.index = new Map(); this.links = new Map(); this.meanings = new Map(); this.sounds = true;
     this.v = new Float32Array(bytes.length);
     for (let i = 0; i < bytes.length / dim; i++) {
@@ -27,7 +27,7 @@ export class Lexicon {
       if (!this.expressions.has(x)) this.expressions.set(x, []);
       this.expressions.get(x).push([y, force, text]);
     }
-    if (links) this.readPlayed(links);
+    this.readPlayed(links);
     mots.forEach((w, i) => { for (const k of [w.toUpperCase(), norm(w)]) if (!this.index.has(k)) this.index.set(k, i) });
   }
   find(word) {
@@ -84,8 +84,8 @@ export class Lexicon {
           if (x > score[n]) { score[n] = x; via[n] = m * MANY + k }
         }));
       });
-      const byPlayers = this.played ? this.addPlayed(senses, score, via) : null;
-      this.links.set(key, row = { senses, score, via, byPlayers, bounce: this.played ? this.bouncesOf(senses, score.length) : null });
+      const byPlayers = this.addPlayed(senses, score, via);
+      this.links.set(key, row = { senses, score, via, byPlayers, bounce: this.bouncesOf(senses, score.length) });
     }
     return row;
   }
@@ -119,19 +119,17 @@ export class Lexicon {
   // Lien d'un mot du plateau avec le n-ième indice : sa force `s`, et par quoi il passe (`via` et `kind` côté mot, `clueVia` côté indice).
   // `wary` : le mot est à éviter, un simple rebond compte alors en entier.
   linkAt(row, n, wary) {
-    const bounce = (row.bounce?.force[n] ?? 0) * (wary ? 1 : HOPE);
+    const bounce = row.bounce.force[n] * (wary ? 1 : HOPE);
     if (bounce > row.score[n]) { const { via, id } = row.senses[row.bounce.via[n]]; return { s: bounce, via, kind: "bounce", partner: this.words[id], clueVia: null, players: 1 } }
     const { via, sound, kind } = row.senses[row.via[n] % MANY], m = Math.floor(row.via[n] / MANY);
-    return { s: row.score[n], via, sound, kind, players: row.byPlayers?.[n] ?? 0, clueVia: m ? this.doubles.get(this.clues[n])[m - 1].via : null };
+    return { s: row.score[n], via, sound, kind, players: row.byPlayers[n], clueVia: m ? this.doubles.get(this.clues[n])[m - 1].via : null };
   }
 
   // Mots liés à la fois à `a` et à `b`, pour expliquer un lien peu évident.
   common(a, b, count = 3) {
     const both = [];
-    if (this.played) {
-      const near = new Map(); this.played[a].clue.forEach((n, j) => near.set(n, this.played[a].force[j]));
-      this.played[b].clue.forEach((n, j) => { if (near.has(n)) both.push([this.clues[n] ?? this.others[n - this.clues.length], Math.min(near.get(n), this.played[b].force[j])]) });
-    } else for (const i of this.clues) { const s = Math.min(this.near(a, i), this.near(b, i)); if (s > 25) both.push([i, s]) }
+    const near = new Map(); this.played[a].clue.forEach((n, j) => near.set(n, this.played[a].force[j]));
+    this.played[b].clue.forEach((n, j) => { if (near.has(n)) both.push([this.clues[n] ?? this.others[n - this.clues.length], Math.min(near.get(n), this.played[b].force[j])]) });
     const kept = [];
     for (const [i] of both.filter(([i]) => !this.vague.has(i)).sort((x, y) => y[1] - x[1])) {
       if (kept.length === count) break;

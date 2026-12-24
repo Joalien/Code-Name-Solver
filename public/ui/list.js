@@ -1,11 +1,11 @@
 import { norm } from "../core/rules.js";
 import { $, clueCard, el, say, store } from "./common.js";
-import { texts } from "./i18n.js";
+import { t } from "./texts.js";
 
 // Onglet Liste : quelques mots écrits à la main, à relier (bleu) ou à éviter (rouge).
 const KEY = "code-name-solver-list", WEAK = 20;
 const saved = store.read(KEY);
-let words = Array.isArray(saved) ? saved : [], lang = null, t = null, lexicon = null, shown = 4, selected = 0;
+let words = Array.isArray(saved) ? saved : [], lexicon = null, shown = 4, selected = 0;
 
 function changed() { shown = 4; selected = 0; store.write(KEY, words); render() }
 
@@ -27,7 +27,7 @@ function render() {
   else if (!ready) say(status, t.listEmpty);
   else if (!clues.length) say(status, t.listNone, true);
   else say(status, clues[0].targets.at(-1).s < WEAK ? t.listWeak : "", true);
-  $("listClues").replaceChildren(...clues.map((c, i) => { const d = clueCard(c, lang, lexicon, i === selected); d.onclick = () => { selected = i; render() }; return d }));
+  $("listClues").replaceChildren(...clues.map((c, i) => { const d = clueCard(c, lexicon, i === selected); d.onclick = () => { selected = i; render() }; return d }));
   $("listMore").hidden = clues.length < shown || shown >= 20;
 }
 
@@ -43,5 +43,6 @@ $("listForm").onsubmit = e => {
 $("clearBtn").onclick = () => { words = []; changed() };
 $("listMore").onclick = () => { shown += 4; render() };
 
-export function setListLang(l) { lang = l; t = texts(l); lexicon = null; $("listWord").placeholder = t.listWord; render() }
+$("listWord").placeholder = t.listWord;
+render();
 export function setListLexicon(lex) { lexicon = lex; render() }

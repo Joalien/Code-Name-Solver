@@ -13,8 +13,7 @@ const url = process.argv[3] ?? "http://localhost:" + srv.address().port;   // 2e
 const cache = homedir() + "/.cache/ms-playwright/", dir = readdirSync(cache).find(d => /^chromium-/.test(d));
 const exe = ["chrome-linux64/chrome", "chrome-linux/chrome"].map(p => cache + dir + "/" + p).find(existsSync);
 const browser = await chromium.launch({ executablePath: exe });
-const WORDS = { fr: "ÉGYPTE,PIANO,LION,CHÂTEAU,AVION,GLACE,ROI,BANQUE,VOLCAN,MICROSCOPE,CIRQUE,PILOTE,NEIGE,SERPENT,MONTAGNE,BOUTEILLE,LUNE,HÔPITAL,FER,DRAGON,ARAIGNÉE,CHOCOLAT,MASQUE,FORÊT,PRINCESSE",
-  en: "EGYPT,PIANO,LION,CASTLE,PLANE,ICE,KING,BANK,VOLCANO,MICROSCOPE,CIRCUS,PILOT,SNOW,SNAKE,MOUNTAIN,BOTTLE,MOON,HOSPITAL,IRON,DRAGON,SPIDER,CHOCOLATE,MASK,FOREST,PRINCESS" };
+const WORDS = "ÉGYPTE,PIANO,LION,CHÂTEAU,AVION,GLACE,ROI,BANQUE,VOLCAN,MICROSCOPE,CIRQUE,PILOTE,NEIGE,SERPENT,MONTAGNE,BOUTEILLE,LUNE,HÔPITAL,FER,DRAGON,ARAIGNÉE,CHOCOLAT,MASQUE,FORÊT,PRINCESSE";
 const COLORS = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"], HEX = { B: "#2a62ab", R: "#c0402f", N: "#dccfa9", X: "#1a1a1d" };
 let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, jit = n => (rnd() * 2 - 1) * n;
 const card = (w, loose) => `<div style="background:#d9c7a0;border-radius:10px;border:2px solid #a98;padding:14px;height:150px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;transform:translate(${jit(loose)}px,${jit(loose)}px) rotate(${jit(loose / 4)}deg)">
@@ -30,23 +29,23 @@ async function photo(cells, { gap = 14, turn = 0, tilt = 14, far = 1, frame = ""
   return { name: "p.jpg", mimeType: "image/jpeg", buffer };
 }
 const KEYFRAME = "background:#3a3330;padding:46px;border-radius:30px";
-for (const lang of ["fr", "en"]) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: lang === "fr" ? "fr-FR" : "en-US", hasTouch: true, deviceScaleFactor: 2 });
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR", hasTouch: true, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
   page.on("pageerror", e => console.log("ERREUR", e.message)); page.on("console", m => m.type() === "error" && !/resolution|diacritics|scale|recognized|Error in/.test(m.text()) && console.log("console", m.text()));
   await page.goto(url); await page.waitForSelector(".clue");
-  console.log(lang, await page.title(), "|", (await page.locator("#clues .head").allInnerTexts()).join(" ").replace(/\n/g, " "));
+  console.log(await page.title(), "|", (await page.locator("#clues .head").allInnerTexts()).join(" ").replace(/\n/g, " "));
   const saved = () => page.evaluate(() => JSON.parse(localStorage["code-name-solver"]));
   const send = async (input, file) => { const t0 = Date.now(); await page.setInputFiles(input, file); await page.waitForSelector("#bar:not([hidden])"); await page.waitForSelector("#bar", { state: "hidden", timeout: 180000 }); return Date.now() - t0 };
-  const words = WORDS[lang].split(","), hidden = [3, 8, 11, 17, 22];
+  const words = WORDS.split(","), hidden = [3, 8, 11, 17, 22];
   const boards = { "bien rangé": [{}, 0], "cartes de travers": [{}, 10], "de loin": [{ far: .72, tilt: 25 }, 6], "tête en bas": [{ turn: 180 }, 5], "sur le côté": [{ turn: 90, far: .8 }, 5], "5 cartes recouvertes": [{}, 6, true] };
-  for (const [name, [shot, loose, covered]] of Object.entries(boards).slice(0, lang === "fr" ? 6 : 2)) {
+  for (const [name, [shot, loose, covered]] of Object.entries(boards)) {
     await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector("#clues .clue");
     const ms = await send("#inWords", await photo(words.map((w, i) => covered && hidden.includes(i) ? agent() : card(w, loose)), shot));
     const { words: got, example } = await saved(), want = shot.turn === 180 ? [...words].reverse() : words.map((w, i) => covered && hidden.includes(i) ? "" : w);
-    console.log(`${lang} mots, ${name} : ${example ? "grille non trouvée" : got.filter((w, i) => w === want[i]).length + "/25"} en ${ms} ms`, example ? await page.locator("#status").textContent() : got.map((w, i) => w === want[i] ? null : `${want[i]}→${w}`).filter(Boolean).join(" "));
+    console.log(`mots, ${name} : ${example ? "grille non trouvée" : got.filter((w, i) => w === want[i]).length + "/25"} en ${ms} ms`, example ? await page.locator("#status").textContent() : got.map((w, i) => w === want[i] ? null : `${want[i]}→${w}`).filter(Boolean).join(" "));
   }
-  if (lang === "fr") for (const [name, shot] of Object.entries({ "de près": {}, "de loin": { far: .5, tilt: 25 }, "penchée": { turn: 14, far: .8 }, "cases collées": { gap: 4, far: .7 } })) {
+  for (const [name, shot] of Object.entries({ "de près": {}, "de loin": { far: .5, tilt: 25 }, "penchée": { turn: 14, far: .8 }, "cases collées": { gap: 4, far: .7 } })) {
     await page.evaluate(() => localStorage.clear()); await page.reload(); await page.waitForSelector("#clues .clue");
     const ms = await send("#inKey", await photo(COLORS.map(square), { gap: 10, frame: KEYFRAME, far: .85, ...shot }));
     const { colors, example } = await saved();
@@ -57,11 +56,11 @@ for (const lang of ["fr", "en"]) {
   await page.click("#frameBtn"); await page.waitForSelector("#framer[open]"); await page.click("#framer button[value=cancel]");
   await page.click("#tab-list");
   const add = async (text, side) => { await page.fill("#listWord", text); await page.click(`#listForm button[value=${side}]`) };
-  await add(lang === "fr" ? "neige, montagne, glace" : "snow, mountain, ice", "link"); await add(lang === "fr" ? "volcan" : "volcano", "avoid");
+  await add("neige, montagne, glace", "link"); await add("volcan", "avoid");
   console.log("liste :", (await page.locator("#listClues .clue").first().innerText()).replace(/\n/g, " · "), "| largeur", await page.evaluate(() => document.documentElement.scrollWidth));
-  await page.screenshot({ path: `${SHOT}/liste-${lang}.png` });
-  await page.click("#tab-board"); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: `${SHOT}/plateau-${lang}.png` });
-  if (lang === "en") {
+  await page.screenshot({ path: `${SHOT}/liste.png` });
+  await page.click("#tab-board"); await page.evaluate(() => scrollTo(0, 0)); await page.screenshot({ path: `${SHOT}/plateau.png` });
+  {
     await page.evaluate(() => localStorage.clear());
     await page.waitForTimeout(3000); await ctx.setOffline(true); srv.closeAllConnections(); await page.reload(); await page.waitForSelector("#clues .clue", { timeout: 15000 });
     console.log("hors ligne :", await page.locator("#clues .head").first().innerText());

@@ -18,84 +18,83 @@
 <body>
 <main>
   <div class="row between">
-    <h1 data-i18n="title"></h1>
-    <select id="lang" aria-label="Langue / Language"><option value="fr">Français</option><option value="en">English</option></select>
+    <h1 data-text="title"></h1>
   </div>
-  <button id="updateBtn" class="update" hidden><b data-i18n="updateReady"></b><span data-i18n="updateHelp"></span></button>
+  <button id="updateBtn" class="update" hidden><b data-text="updateReady"></b><span data-text="updateHelp"></span></button>
   <div id="install" class="install">
-    <p id="installHelp" data-i18n="installHelp"></p>
-    <button id="installBtn" hidden><b data-i18n="install"></b><span data-i18n="installPitch"></span></button>
+    <p id="installHelp" data-text="installHelp"></p>
+    <button id="installBtn" hidden><b data-text="install"></b><span data-text="installPitch"></span></button>
   </div>
   <section class="panel" data-panel="board" role="tabpanel" aria-labelledby="tab-board">
-  <div class="row team" role="group" data-i18n-label="team">
-    <button data-team="B" data-i18n="B"></button><button data-team="R" data-i18n="R"></button>
+  <div class="row team" role="group" data-label="team">
+    <button data-team="B" data-text="B"></button><button data-team="R" data-text="R"></button>
   </div>
   <div class="photos">
-    <label class="photo" id="lblWords"><b data-i18n="photoWords"></b><span data-i18n="photoWordsSub"></span><input type="file" accept="image/*" id="inWords"></label>
-    <label class="photo" id="lblKey"><b data-i18n="photoKey"></b><span data-i18n="photoKeySub"></span><input type="file" accept="image/*" id="inKey"></label>
+    <label class="photo" id="lblWords"><b data-text="photoWords"></b><span data-text="photoWordsSub"></span><input type="file" accept="image/*" id="inWords"></label>
+    <label class="photo" id="lblKey"><b data-text="photoKey"></b><span data-text="photoKeySub"></span><input type="file" accept="image/*" id="inKey"></label>
   </div>
   <p class="small" id="info"></p>
   <div id="board"></div>
   <p class="small" id="counts"></p>
   <div class="row">
-    <button id="drawBtn" data-i18n="draw"></button>
-    <button id="backBtn" data-i18n="back" hidden></button>
-    <button id="rotBtn" data-i18n="rotate"></button>
-    <button id="editBtn" data-i18n="edit"></button>
+    <button id="drawBtn" data-text="draw"></button>
+    <button id="backBtn" data-text="back" hidden></button>
+    <button id="rotBtn" data-text="rotate"></button>
+    <button id="editBtn" data-text="edit"></button>
   </div>
-  <h2 data-i18n="clues"></h2>
-  <div class="row bold" role="group" data-i18n-label="style">
-    <button data-bold="low" data-i18n="low"></button><button data-bold="mid" data-i18n="mid"></button><button data-bold="high" data-i18n="high"></button>
+  <h2 data-text="clues"></h2>
+  <div class="row bold" role="group" data-label="style">
+    <button data-bold="low" data-text="low"></button><button data-bold="mid" data-text="mid"></button><button data-bold="high" data-text="high"></button>
   </div>
-  <label class="check"><input type="checkbox" data-sounds><span data-i18n="sounds"></span></label>
+  <label class="check"><input type="checkbox" data-sounds><span data-text="sounds"></span></label>
   <p id="status" role="status" class="small" hidden></p>
-  <button id="frameBtn" data-i18n="frameBtn" hidden></button>
+  <button id="frameBtn" data-text="frameBtn" hidden></button>
   <progress id="bar" max="1" value="0" hidden></progress>
-  <section id="clues" data-i18n-label="clues"></section>
-  <button id="moreBtn" data-i18n="more" hidden></button>
+  <section id="clues" data-label="clues"></section>
+  <button id="moreBtn" data-text="more" hidden></button>
   </section>
   <section class="panel" data-panel="list" role="tabpanel" aria-labelledby="tab-list" hidden>
-    <h2 data-i18n="listTitle"></h2>
-    <p class="small" data-i18n="listHint"></p>
+    <h2 data-text="listTitle"></h2>
+    <p class="small" data-text="listHint"></p>
     <form id="listForm">
-      <input type="text" id="listWord" autocomplete="off" autocapitalize="characters" enterkeyhint="done" data-i18n-label="listWord">
-      <div class="sides"><button value="link" data-c="B" data-i18n="link"></button><button value="avoid" data-c="R" data-i18n="avoid"></button></div>
+      <input type="text" id="listWord" autocomplete="off" autocapitalize="characters" enterkeyhint="done" data-label="listWord">
+      <div class="sides"><button value="link" data-c="B" data-text="link"></button><button value="avoid" data-c="R" data-text="avoid"></button></div>
     </form>
     <div id="chips"></div>
-    <div class="row"><button id="clearBtn" data-i18n="clear" hidden></button></div>
-    <h2 data-i18n="clues"></h2>
-    <label class="check"><input type="checkbox" data-sounds><span data-i18n="sounds"></span></label>
+    <div class="row"><button id="clearBtn" data-text="clear" hidden></button></div>
+    <h2 data-text="clues"></h2>
+    <label class="check"><input type="checkbox" data-sounds><span data-text="sounds"></span></label>
     <p id="listStatus" role="status" class="small" hidden></p>
     <div id="listClues" class="stack"></div>
-    <button id="listMore" data-i18n="more" hidden></button>
+    <button id="listMore" data-text="more" hidden></button>
   </section>
   <footer class="small">
     <p id="version" hidden></p>
-    <p data-i18n="scale"></p>
-    <p><span data-i18n="sources"></span> <a href="https://www.jeuxdemots.org">JeuxDeMots</a>, <a href="https://github.com/commonsense/conceptnet-numberbatch">ConceptNet Numberbatch</a> (CC BY-SA 4.0), <a href="http://www.lexique.org">Lexique 3</a>, <a href="https://github.com/hermitdave/FrequencyWords">FrequencyWords</a>, <a href="https://wordnet.princeton.edu">WordNet</a>. <span data-i18n="unofficial"></span></p>
+    <p data-text="scale"></p>
+    <p><span data-text="sources"></span> <a href="https://www.jeuxdemots.org">JeuxDeMots</a>, <a href="https://github.com/commonsense/conceptnet-numberbatch">ConceptNet Numberbatch</a> (CC BY-SA 4.0), <a href="http://www.lexique.org">Lexique 3</a>. <span data-text="unofficial"></span></p>
   </footer>
 </main>
 <nav role="tablist">
-  <button role="tab" id="tab-board" data-tab="board" data-i18n="tabBoard"></button><button role="tab" id="tab-list" data-tab="list" data-i18n="tabList"></button>
+  <button role="tab" id="tab-board" data-tab="board" data-text="tabBoard"></button><button role="tab" id="tab-list" data-tab="list" data-text="tabList"></button>
 </nav>
 
 <dialog id="framer" aria-labelledby="frameTitle"><div>
   <h2 id="frameTitle"></h2>
-  <p class="small" data-i18n="frameHelp"></p>
+  <p class="small" data-text="frameHelp"></p>
   <div><canvas></canvas></div>
-  <form method="dialog" class="row"><button value="ok" data-i18n="read"></button><button value="cancel" data-i18n="cancel"></button></form>
+  <form method="dialog" class="row"><button value="ok" data-text="read"></button><button value="cancel" data-text="cancel"></button></form>
 </div></dialog>
 
 <dialog id="dlg"><form method="dialog">
-  <h2 data-i18n="fixTitle"></h2>
-  <label><span data-i18n="word"></span><input type="text" id="dWord" autocomplete="off" maxlength="30"></label>
-  <div class="swatches" role="radiogroup" data-i18n-label="color">
-    <label style="background:var(--blue)"><input type="radio" name="col" value="B"><span data-i18n="B"></span></label>
-    <label style="background:var(--red)"><input type="radio" name="col" value="R"><span data-i18n="R"></span></label>
-    <label style="background:var(--neutral);color:var(--on-neutral)"><input type="radio" name="col" value="N"><span data-i18n="N"></span></label>
-    <label style="background:var(--black)"><input type="radio" name="col" value="X"><span data-i18n="X"></span></label>
+  <h2 data-text="fixTitle"></h2>
+  <label><span data-text="word"></span><input type="text" id="dWord" autocomplete="off" maxlength="30"></label>
+  <div class="swatches" role="radiogroup" data-label="color">
+    <label style="background:var(--blue)"><input type="radio" name="col" value="B"><span data-text="B"></span></label>
+    <label style="background:var(--red)"><input type="radio" name="col" value="R"><span data-text="R"></span></label>
+    <label style="background:var(--neutral);color:var(--on-neutral)"><input type="radio" name="col" value="N"><span data-text="N"></span></label>
+    <label style="background:var(--black)"><input type="radio" name="col" value="X"><span data-text="X"></span></label>
   </div>
-  <div class="row"><button value="ok" data-i18n="save"></button><button value="cancel" data-i18n="cancel"></button></div>
+  <div class="row"><button value="ok" data-text="save"></button><button value="cancel" data-text="cancel"></button></div>
 </form></dialog>
 <script type="module" src="/ui/app.js"></script>
 </body>

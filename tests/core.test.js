@@ -3,17 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { BOLD, countColors, isLegal, rateClue, rotate } from "../public/core/rules.js";
 import { Lexicon } from "../public/core/lexicon.js";
-import { drawable, drawBoard } from "../public/core/draw.js";
+import { DRAWABLE, drawBoard } from "../public/core/draw.js";
 import { classifyColors } from "../public/vision/colors.js";
 import { findLattice } from "../public/vision/lattice.js";
 import { squareToQuad } from "../public/vision/warp.js";
 import { oneOff, snap } from "../public/vision/snap.js";
-import { EXAMPLE_WORDS, LANGS, texts } from "../public/ui/i18n.js";
+import { EXAMPLE_WORDS } from "../public/ui/texts.js";
 
-const load = l => {
-  const read = f => { const b = readFileSync(`public/lex/9/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/9/${l}.json`));
-  return new Lexicon(meta, new Int8Array(read(".bin")), meta.links ? read(".links.bin") : null);
-};
+const read = f => { const b = readFileSync("public/lex/10/" + f); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) };
+const load = () => new Lexicon(JSON.parse(readFileSync("public/lex/10/mots.json")), new Int8Array(read("vecteurs.bin")), read("liens.bin"));
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
 
 test("un indice de la même famille qu'un mot du plateau est refusé", () => {
@@ -43,7 +41,7 @@ test("le redressement passe par les quatre coins", () => {
 });
 test("une lettre mal lue est rattrapée par le dictionnaire", () => {
   assert.ok(oneOff("CHATEAU", "CHATEAO")); assert.ok(!oneOff("LION", "LIENS"));
-  const fr = load("fr");
+  const fr = load();
   assert.equal(snap([{ text: "CHÂTEAO", confidence: 70 }], fr).word, "CHÂTEAU");
   assert.equal(snap([{ text: "|| _", confidence: 90 }], fr), null);
 });
@@ -60,14 +58,14 @@ test("la grille se retrouve malgré l'inclinaison, les trous et les intrus", () 
   assert.equal(findLattice(Array.from({ length: 30 }, () => ({ x: rnd() * 1000, y: rnd() * 800 })), 13), null);
 });
 test("le mode liste relie tous les mots et s'écarte des mots à éviter", () => {
-  const fr = load("fr"), link = ["neige", "montagne", "glace"].map(word => ({ word }));
+  const fr = load(), link = ["neige", "montagne", "glace"].map(word => ({ word }));
   assert.ok(fr.link(link, 3).some(c => c.clue === "HIVER"));
   const kept = fr.link([...link, { word: "hiver", avoid: true }, { word: "volcan", avoid: true }], 4);
   assert.ok(kept.every(c => c.clue !== "HIVER" && c.targets.length === 3));
   assert.deepEqual(fr.link([{ word: "ski", avoid: true }], 4), []);
 });
 test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", () => {
-  const fr = load("fr"), via = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], sense: fr.linkAt(row, n) } };
+  const fr = load(), via = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], sense: fr.linkAt(row, n) } };
   assert.ok(via("souris", "ordinateur").s > 45 && via("souris", "chat").s > 45);
   assert.ok(via("cellule", "prison").s > 60 && via("cellule", "biologie").s > 60);
   assert.equal(via("mer", "famille").sense.via, "mère");
@@ -75,7 +73,7 @@ test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", 
   fr.sounds = false; assert.ok(via("mer", "famille").s < 15);
 });
 test("les mots de mêmes lettres comptent, des deux côtés du lien", () => {
-  const fr = load("fr"), path = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], ...fr.linkAt(row, n) } };
+  const fr = load(), path = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], ...fr.linkAt(row, n) } };
   const drill = path("forêt", "fraise");
   assert.equal(drill.via, "foret"); assert.ok(drill.s > 24);
   assert.equal(path("forêt", "outil").via, "foret"); assert.equal(path("pêche", "confession").via, "péché");
@@ -84,55 +82,45 @@ test("les mots de mêmes lettres comptent, des deux côtés du lien", () => {
   assert.equal(drilled.targets.find(k => k.word === "forêt").sense.via, "foret");
 });
 test("les associations de joueurs comblent ce que le calcul ignore", () => {
-  const fr = load("fr"), s = (word, clue) => fr.linksOf(fr.find(word)).score[fr.clues.indexOf(fr.find(clue))];
+  const fr = load(), s = (word, clue) => fr.linksOf(fr.find(word)).score[fr.clues.indexOf(fr.find(clue))];
   for (const [word, clue] of [["fraise", "dentiste"], ["livre", "poids"], ["bar", "poisson"], ["mine", "crayon"], ["glace", "miroir"]]) assert.ok(s(word, clue) > 40, word + " / " + clue);
   assert.ok(s("avion", "fraise") < 10);
 });
 test("une expression relie ses deux mots, et rebondit surtout pour signaler un piège", () => {
-  const fr = load("fr"), at = (word, clue, wary) => fr.linkAt(fr.linksOf(fr.find(word)), fr.clues.indexOf(fr.find(clue)), wary);
+  const fr = load(), at = (word, clue, wary) => fr.linkAt(fr.linksOf(fr.find(word)), fr.clues.indexOf(fr.find(clue)), wary);
   assert.ok(at("avocat", "diable").s > 40);
   assert.equal(at("masque", "hiver", true).via, "masque de ski");
   assert.ok(at("masque", "hiver", true).s > 20 && at("masque", "hiver", false).s < 20);
 });
 test("un lien peu évident s'explique par les mots communs", () => {
-  const fr = load("fr"), shared = fr.common(fr.find("lune"), fr.find("hiver"));
+  const fr = load(), shared = fr.common(fr.find("lune"), fr.find("hiver"));
   console.log("lune / hiver :", shared.join(", "), "| lune / froid :", fr.common(fr.find("lune"), fr.find("froid")).join(", "));
   assert.ok(shared.length > 0 && !shared.includes("lune") && !shared.includes("hiver"));
 });
 test("un plateau au hasard respecte la carte-clé et ne tire que des mots connus", () => {
-  for (const l of LANGS) {
-    const lex = load(l);
-    assert.deepEqual(drawable(l).filter(w => lex.find(w) < 0), []);
-    for (let run = 0; run < 30; run++) {
-      const { words, colors } = drawBoard(l);
-      assert.equal(new Set(words).size, 25); assert.ok(countColors(colors).regular);
-    }
+  const fr = load();
+  assert.deepEqual(DRAWABLE.filter(w => fr.find(w) < 0), []);
+  for (let run = 0; run < 30; run++) {
+    const { words, colors } = drawBoard();
+    assert.equal(new Set(words).size, 25); assert.ok(countColors(colors).regular);
   }
 });
 test("aucun plateau ne fait échouer la recherche, même avec des mots de cent expressions", () => {
-  let seed = 9; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-  for (const l of LANGS) {
-    const lex = load(l);
-    for (const w of drawable(l)) { const row = lex.linksOf(lex.find(w)); for (let n = 0; n < lex.clues.length; n += 90) assert.ok(lex.linkAt(row, n, true).s >= 0) }
-    for (let run = 0; run < 10; run++) {
-      const { words, colors } = drawBoard(l, random), cards = words.map((word, i) => ({ word, color: colors[i], i }));
-      assert.ok(lex.solve(cards, words, "B", BOLD.mid, 3).length, words.join(" "));
-    }
+  let seed = 9; const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, fr = load();
+  for (const w of DRAWABLE) { const row = fr.linksOf(fr.find(w)); for (let n = 0; n < fr.clues.length; n += 90) assert.ok(fr.linkAt(row, n, true).s >= 0) }
+  for (let run = 0; run < 10; run++) {
+    const { words, colors } = drawBoard(random), cards = words.map((word, i) => ({ word, color: colors[i], i }));
+    assert.ok(fr.solve(cards, words, "B", BOLD.mid, 3).length, words.join(" "));
   }
 });
 test("les mots en « œ » gardent leurs associations", () => {
-  const fr = load("fr");
+  const fr = load();
   assert.ok(fr.linkAt(fr.linksOf(fr.find("montagne")), fr.clueAt.get(fr.find("oeuf"))).s > 35);
   console.log("montagne / oeuf :", fr.common(fr.find("montagne"), fr.find("oeuf")).join(", "));
 });
-test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
-  for (const l of LANGS) {
-    assert.deepEqual(Object.keys(texts(l)).sort(), Object.keys(texts("fr")).sort());
-    const lex = load(l), words = EXAMPLE_WORDS[l].split(","), cards = words.map((word, i) => ({ word, color: colors[i], i }));
-    assert.deepEqual(words.filter(w => lex.find(w) < 0), []);
-    const clues = lex.solve(cards, words, "B", BOLD.mid, 6);
-    console.log(l, clues.map(c => `${c.clue} ${c.targets.map(t => t.word)}`).join(" | "));
-    assert.equal(clues.length, 6);
-    for (const c of clues) assert.ok(isLegal(c.clue, words) && c.targets.every(t => t.color === "B"));
-  }
+test("le plateau d'exemple a de bons indices", () => {
+  const fr = load(), words = EXAMPLE_WORDS, cards = words.map((word, i) => ({ word, color: colors[i], i })), clues = fr.solve(cards, words, "B", BOLD.mid, 6);
+  console.log(clues.map(c => `${c.clue} ${c.targets.map(t => t.word)}`).join(" | "));
+  assert.equal(clues.length, 6);
+  for (const c of clues) assert.ok(isLegal(c.clue, words) && c.targets.every(t => t.color === "B"));
 });

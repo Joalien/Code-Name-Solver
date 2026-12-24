@@ -9,7 +9,6 @@
     "deploy": "npm test && node tools/version.mjs && wrangler deploy"
   },
   "devDependencies": {
-    "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/fra": "^1.0.0",
     "playwright": "^1.66.1",
     "tesseract.js": "^7.0.0",
