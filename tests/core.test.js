@@ -93,6 +93,11 @@ test("une expression relie ses deux mots, et rebondit surtout pour signaler un p
   assert.equal(at("masque", "hiver", true).via, "masque de ski");
   assert.ok(at("masque", "hiver", true).s > 20 && at("masque", "hiver", false).s < 20);
 });
+test("un lien peu évident s'explique par les mots communs", () => {
+  const fr = load("fr"), shared = fr.common(fr.find("lune"), fr.find("hiver"));
+  console.log("lune / hiver :", shared.join(", "), "| lune / froid :", fr.common(fr.find("lune"), fr.find("froid")).join(", "));
+  assert.ok(shared.length > 0 && !shared.includes("lune") && !shared.includes("hiver"));
+});
 test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
   for (const l of LANGS) {
     assert.deepEqual(Object.keys(texts(l)).sort(), Object.keys(texts("fr")).sort());

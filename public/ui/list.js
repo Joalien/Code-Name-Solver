@@ -5,9 +5,9 @@ import { texts } from "./i18n.js";
 // Onglet Liste : quelques mots écrits à la main, à relier (bleu) ou à éviter (rouge).
 const KEY = "code-name-solver-list", WEAK = 20;
 const saved = store.read(KEY);
-let words = Array.isArray(saved) ? saved : [], lang = null, t = null, lexicon = null, shown = 4;
+let words = Array.isArray(saved) ? saved : [], lang = null, t = null, lexicon = null, shown = 4, selected = 0;
 
-function changed() { shown = 4; store.write(KEY, words); render() }
+function changed() { shown = 4; selected = 0; store.write(KEY, words); render() }
 
 function render() {
   $("chips").replaceChildren(...words.map((k, i) => {
@@ -27,7 +27,7 @@ function render() {
   else if (!ready) say(status, t.listEmpty);
   else if (!clues.length) say(status, t.listNone, true);
   else say(status, clues[0].targets.at(-1).s < WEAK ? t.listWeak : "", true);
-  $("listClues").replaceChildren(...clues.map(c => { const d = clueCard(c, lang); d.disabled = true; return d }));
+  $("listClues").replaceChildren(...clues.map((c, i) => { const d = clueCard(c, lang, lexicon, i === selected); d.onclick = () => { selected = i; render() }; return d }));
   $("listMore").hidden = clues.length < shown || shown >= 20;
 }
 

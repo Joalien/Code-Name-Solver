@@ -17,7 +17,7 @@ export class Lexicon {
     }
     // Mots de mêmes lettres (FORÊT : foret ; FRAISE : fraiser). Leurs vecteurs suivent ceux des mots.
     this.exact = new Map(mots.map((w, i) => [w, i])); this.doubles = new Map();
-    doubles.forEach(([i, via], n) => this.doubles.set(i, [...this.doubles.get(i) ?? [], { vector: this.vector(mots.length + n), share: norm(via) === norm(mots[i]) ? DOUBLE : VERB, via, id: this.exact.get(via) }]));
+    doubles.forEach(([i, via], n) => this.doubles.set(i, [...this.doubles.get(i) ?? [], { vector: this.vector(mots.length + n), ...(norm(via) === norm(mots[i]) ? { share: DOUBLE, kind: "spelling" } : { share: VERB, kind: "verb" }), via, id: this.exact.get(via) }]));
     this.clues = mots.map((_, i) => i).filter(i => indices[i] === "1");
     this.clueAt = new Map(this.clues.map((i, n) => [i, n]));
     this.expressions = new Map();
@@ -47,7 +47,7 @@ export class Lexicon {
   // (MER : mère, maire), et enfin les expressions où il figure (MASQUE : masque de ski).
   senses(id) {
     if (this.meanings.has(id)) return this.meanings.get(id);
-    const self = this.vector(id), word = this.words[id], list = [{ vector: self, share: 1, via: null, id }];
+    const self = this.vector(id), word = this.words[id], list = [{ vector: self, share: 1, via: null, kind: "self", id }];
     const circle = this.words.map((w, i) => ({ i, s: i === id ? 0 : dot(self, this.vector(i)) })).filter(k => k.s > .3)
       .sort((a, b) => b.s - a.s).filter(k => isLegal(this.words[k.i], [word])).slice(0, CIRCLE);
     const groups = [];
@@ -56,10 +56,10 @@ export class Lexicon {
       if (best?.s > TIE) { best.g.sum.forEach((x, d) => best.g.sum[d] = x + v[d]); best.g.of.push(k.i) }
       else groups.push({ sum: Float32Array.from(v), of: [k.i] });
     }
-    if (groups.length > 1) for (const g of groups) if (g.of.length >= 2) list.push({ vector: unit(g.sum), share: SENSE, via: this.words[g.of[0]] });
+    if (groups.length > 1) for (const g of groups) if (g.of.length >= 2) list.push({ vector: unit(g.sum), share: SENSE, via: this.words[g.of[0]], kind: "sense" });
     list.push(...this.doubles.get(id) ?? []);
-    for (const w of this.homophones[word] ?? []) { const i = this.exact.get(w); list.push({ vector: this.vector(i), share: SOUND, via: w, sound: true, id: i }) }
-    for (const [i, force, text] of this.expressions.get(id) ?? []) list.push({ id: i, share: BRIDGE, via: text, force });
+    for (const w of this.homophones[word] ?? []) { const i = this.exact.get(w); list.push({ vector: this.vector(i), share: SOUND, via: w, kind: "sound", sound: true, id: i }) }
+    for (const [i, force, text] of this.expressions.get(id) ?? []) list.push({ id: i, share: BRIDGE, via: text, kind: "expression", force });
     this.meanings.set(id, list);
     return list;
   }
@@ -77,15 +77,15 @@ export class Lexicon {
           if (x > score[n]) { score[n] = x; via[n] = m * 256 + k }
         }));
       });
-      if (this.played) this.addPlayed(senses, score, via);
-      this.links.set(key, row = { senses, score, via, bounce: this.played ? this.bouncesOf(senses, score.length) : null });
+      const byPlayers = this.played ? this.addPlayed(senses, score, via) : null;
+      this.links.set(key, row = { senses, score, via, byPlayers, bounce: this.played ? this.bouncesOf(senses, score.length) : null });
     }
     return row;
   }
 
   // Ce que disent les joueurs l'emporte sur le calcul ; quand les deux sont d'accord, le lien se renforce.
   addPlayed(senses, score, via) {
-    const force = new Float32Array(score.length), by = new Uint16Array(score.length);
+    const force = new Float32Array(score.length), by = new Uint16Array(score.length), byPlayers = new Uint8Array(score.length);
     const offer = (n, x, k) => { if (x > force[n]) { force[n] = x; by[n] = k } };
     senses.forEach(({ id, share, force: own }, k) => {
       if (id === undefined) return;
@@ -94,9 +94,10 @@ export class Lexicon {
     });
     for (let n = 0; n < score.length; n++) {
       const computed = ALONE * score[n], agree = AGREE * Math.min(force[n], computed);
-      if (force[n] > computed) via[n] = by[n];
+      if (force[n] > computed) { via[n] = by[n]; byPlayers[n] = 1 } else if (force[n]) byPlayers[n] = 2;   // 2 : donné par les joueurs, mais plus faible que le calcul
       score[n] = Math.min(100, Math.max(force[n], computed) + agree);
     }
+    return byPlayers;
   }
   // Liens en deux temps, par l'autre mot d'une expression : { force, via } pour chaque indice possible.
   bouncesOf(senses, size) {
@@ -109,13 +110,28 @@ export class Lexicon {
     return { force, via };
   }
 
-  // Lien d'un mot du plateau avec le n-ième indice : sa force `s`, et par quoi il passe ({ via, sound } côté mot, `clueVia` côté indice).
+  // Lien d'un mot du plateau avec le n-ième indice : sa force `s`, et par quoi il passe (`via` et `kind` côté mot, `clueVia` côté indice).
   // `wary` : le mot est à éviter, un simple rebond compte alors en entier.
   linkAt(row, n, wary) {
     const bounce = (row.bounce?.force[n] ?? 0) * (wary ? 1 : HOPE);
-    if (bounce > row.score[n]) return { s: bounce, via: row.senses[row.bounce.via[n]].via, clueVia: null };
-    const { via, sound } = row.senses[row.via[n] % 256], m = Math.floor(row.via[n] / 256);
-    return { s: row.score[n], via, sound, clueVia: m ? this.doubles.get(this.clues[n])[m - 1].via : null };
+    if (bounce > row.score[n]) { const { via, id } = row.senses[row.bounce.via[n]]; return { s: bounce, via, kind: "bounce", partner: this.words[id], clueVia: null, players: 1 } }
+    const { via, sound, kind } = row.senses[row.via[n] % 256], m = Math.floor(row.via[n] / 256);
+    return { s: row.score[n], via, sound, kind, players: row.byPlayers?.[n] ?? 0, clueVia: m ? this.doubles.get(this.clues[n])[m - 1].via : null };
+  }
+
+  // Mots liés à la fois à `a` et à `b`, pour expliquer un lien peu évident.
+  common(a, b, count = 3) {
+    const both = [];
+    if (this.played) {
+      const near = new Map(); this.played[a].clue.forEach((n, j) => near.set(n, this.played[a].force[j]));
+      this.played[b].clue.forEach((n, j) => { if (near.has(n)) both.push([this.clues[n], Math.min(near.get(n), this.played[b].force[j])]) });
+    } else for (const i of this.clues) { const s = Math.min(this.near(a, i), this.near(b, i)); if (s > 25) both.push([i, s]) }
+    const kept = [];
+    for (const [i] of both.filter(([i]) => !this.vague.has(i)).sort((x, y) => y[1] - x[1])) {
+      if (kept.length === count) break;
+      if (isLegal(this.words[i], [this.words[a], this.words[b], ...kept])) kept.push(this.words[i]);
+    }
+    return kept;
   }
 
   solve(cards, boardWords, team, style, count) {

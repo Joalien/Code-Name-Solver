@@ -67,8 +67,7 @@ function render() {
   $("editBtn").setAttribute("aria-pressed", editing);
   $("moreBtn").hidden = clues.length < shown || shown >= 20;
   $("clues").replaceChildren(...clues.map((c, i) => {
-    const d = clueCard(c, state.lang, k => t.names[k.color]);
-    d.setAttribute("aria-pressed", i === selected);
+    const d = clueCard(c, state.lang, lexicon, i === selected, k => t.names[k.color]);
     d.onclick = () => { selected = i; render() };
     return d;
   }));
