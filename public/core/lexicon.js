@@ -11,7 +11,7 @@ const CIRCLE = 45, TIE = .33;       // voisins examinés pour séparer les sens,
 // Base de proximité : un vecteur par mot, comparé par cosinus (0 = sans rapport, 100 = identique).
 export class Lexicon {
   constructor({ dim, mots, indices, homophones, doubles, expressions, vagues, situations }, bytes, links) {
-    this.dim = dim; this.words = mots; this.homophones = homophones; this.vague = new Set(vagues); this.index = new Map(); this.links = new Map(); this.meanings = new Map(); this.sounds = true;
+    this.dim = dim; this.words = mots; this.homophones = homophones; this.vague = new Set(vagues); this.index = new Map(); this.links = new Map(); this.meanings = new Map(); this.sounds = true; this.refused = new Map();
     this.v = new Float32Array(bytes.length);
     for (let i = 0; i < bytes.length / dim; i++) {
       let t = 0; for (let k = i * dim; k < (i + 1) * dim; k++) t += bytes[k] ** 2;
@@ -93,7 +93,7 @@ export class Lexicon {
         }));
       });
       const byPlayers = this.addPlayed(senses, score, via);
-      this.links.set(key, row = { senses, score, via, byPlayers, bounce: this.bouncesOf(senses, score.length) });
+      this.links.set(key, row = { id, senses, score, via, byPlayers, bounce: this.bouncesOf(senses, score.length) });
     }
     return row;
   }
@@ -127,9 +127,19 @@ export class Lexicon {
     return { force, via };
   }
 
+  // Paires de mots que le joueur ne veut plus voir reliées, dans un sens comme dans l'autre.
+  refuse(pairs) {
+    this.refused = new Map();
+    for (const [a, b] of pairs.map(p => p.map(w => this.exact.get(w)))) for (const [x, y] of [[a, b], [b, a]]) {
+      if (x === undefined || !this.clueAt.has(y)) continue;
+      this.refused.set(x, (this.refused.get(x) ?? new Set()).add(this.clueAt.get(y)));
+    }
+  }
+
   // Lien d'un mot du plateau avec le n-ième indice : sa force `s`, et par quoi il passe (`via` et `kind` côté mot, `clueVia` côté indice).
   // `wary` : le mot est à éviter, un simple rebond compte alors en entier.
   linkAt(row, n, wary) {
+    if (this.refused.get(row.id)?.has(n)) return { s: 0, via: null, kind: "self", players: 0, clueVia: null };
     const bounce = row.bounce.force[n] * (wary ? 1 : HOPE);
     if (bounce > row.score[n]) { const { via, id } = row.senses[row.bounce.via[n]]; return { s: bounce, via, kind: "bounce", partner: this.words[id], clueVia: null, players: 1 } }
     const { via, sound, kind } = row.senses[row.via[n] % MANY], m = Math.floor(row.via[n] / MANY);

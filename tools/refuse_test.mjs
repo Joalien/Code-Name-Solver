@@ -1,0 +1,24 @@
+// Essaie la poubelle d'un lien dans un navigateur. node tools/refuse_test.mjs [adresse] [capture.png]
+import { createServer } from "node:http"; import { existsSync, readFileSync, readdirSync } from "node:fs"; import { homedir } from "node:os"; import { chromium } from "playwright";
+const [site, shot] = process.argv.slice(2), TYPE = { js: "text/javascript", html: "text/html", css: "text/css", json: "application/json", webmanifest: "application/json" };
+const srv = createServer((q, r) => { const f = "public" + (q.url === "/" ? "/index.html" : q.url); if (!existsSync(f)) return r.writeHead(404).end(); r.writeHead(200, { "content-type": TYPE[f.split(".").pop()] ?? "application/octet-stream" }).end(readFileSync(f)) }).listen(0);
+const cache = homedir() + "/.cache/ms-playwright/", dir = readdirSync(cache).find(d => /^chromium-/.test(d));
+const browser = await chromium.launch({ executablePath: ["chrome-linux64/chrome", "chrome-linux/chrome"].map(p => cache + dir + "/" + p).find(existsSync) });
+const page = await (await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "fr-FR", deviceScaleFactor: 2 })).newPage();
+page.on("pageerror", e => { console.log("ERREUR", e.message); process.exitCode = 1 });
+const check = (name, ok) => { console.log(ok ? "ok" : "ÉCHEC", name); if (!ok) process.exitCode = 1 };
+const clues = async () => (await page.locator("#clues .head").allInnerTexts()).join(), stored = () => page.evaluate(() => JSON.parse(localStorage["code-name-solver-refused"] ?? "[]"));
+await page.goto(site || "http://localhost:" + srv.address().port); await page.waitForSelector("#clues .drop");
+const before = await clues(); let label = await page.locator("#clues .drop").first().getAttribute("aria-label");
+await page.locator("#clues .drop").first().click();
+check(`${label} : le lien n'est plus proposé`, (await stored()).length === 1 && !await page.locator(`#clues .drop[aria-label="${label}"]`).count());
+await page.locator("#clues .drop").first().scrollIntoViewIfNeeded(); if (shot) await page.screenshot({ path: shot });
+await page.click("#undoBtn"); check("annuler rend les mêmes indices", await clues() === before && !(await stored()).length && !await page.locator("#refused").isVisible());
+label = await page.locator("#clues .drop").first().getAttribute("aria-label"); await page.locator("#clues .drop").first().click(); await page.reload(); await page.waitForSelector("#clues .drop");
+check("le lien reste jeté après rechargement", !await page.locator(`#clues .drop[aria-label="${label}"]`).count());
+await page.click("#refusedTitle"); await page.locator("#refusedList button").first().click(); check("remettre depuis la liste", await clues() === before);
+await page.click("#tab-list"); await page.fill("#listWord", "neige, glace"); await page.press("#listWord", "Enter"); await page.waitForSelector("#listClues .drop");
+await page.locator("#listClues .clue").nth(2).click(); const third = await page.locator("#listClues .open .head").innerText();
+await page.locator("#listClues .open .drop").first().click(); check("onglet Liste", (await stored()).length === 1); console.log("  ouvert avant :", third.replace("\n", " "), "| après :", (await page.locator("#listClues .open .head").innerText()).replace("\n", " "));
+check("pas de débordement", await page.evaluate(() => document.documentElement.scrollWidth) === 390);
+await browser.close(); srv.close();

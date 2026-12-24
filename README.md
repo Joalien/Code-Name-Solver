@@ -18,6 +18,7 @@ Compagnon non officiel, sans lien avec l'éditeur du jeu.
 npm install
 npm test                          # règles, couleurs, dictionnaires
 node tools/photo_test.mjs <dir>   # photos de synthèse dans un vrai navigateur
+node tools/refuse_test.mjs        # jeter un lien, l'annuler, le remettre
 node tools/real_test.mjs <dir>    # vraies photos, à garder dans data/ (hors Git)
 npm run dev
 npm run deploy                    # à la main ; sinon, chaque push sur main déploie (.github/workflows/deploy.yml)

@@ -13,6 +13,7 @@ function path(s) {
   const word = s?.via && (s.sound ? "♪ " : "") + s.via;
   return word || s?.clueVia ? ` (${[word, s.clueVia].filter(Boolean).join(" ↔ ")})` : "";
 }
+const TRASH = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>`;
 const link = k => `${k.word} ${Math.round(k.s)}${path(k.sense)}`;
 
 // Dit pourquoi un mot et l'indice vont ensemble. Un lien faible ou calculé est complété par ce que les deux ont en commun.
@@ -30,16 +31,17 @@ function reason(k, clue, lexicon) {
 }
 
 // Un indice proposé : le mot, le nombre, les mots visés et le piège. `threatName` nomme la couleur du piège.
-// Choisi (`open`), il détaille la raison de chaque lien.
-export function clueCard(clue, lexicon, open, threatName) {
-  const d = el("button", "clue"), h = el("span", "head"), k = clue.threat, near = k && k.s >= clue.targets.at(-1).s - 6;
+// Choisi (`open`), il détaille la raison de chaque lien, avec de quoi le jeter (`refuse`).
+export function clueCard(clue, lexicon, open, refuse, threatName) {
+  const d = el(open ? "div" : "button", open ? "clue open" : "clue"), h = el("span", "head"), k = clue.threat, near = k && k.s >= clue.targets.at(-1).s - 6;
   h.append(el("span", "", clue.clue), el("span", "", clue.targets.length));
-  d.setAttribute("aria-pressed", open);
   if (open) {
-    const list = el("span", "whys");
+    const list = el("div", "whys");
     for (const x of k ? [...clue.targets, k] : clue.targets) {
-      const line = el("span", "why" + (x === k ? " trap" : ""));
-      line.append(el("b", "", `${x === k ? t.why.trap + " " : ""}${x.word} ${Math.round(x.s)}`), el("span", "", reason(x, clue, lexicon)));
+      const line = el("div", "why" + (x === k ? " trap" : "")), drop = el("button", "drop"), word = lexicon.words[x.id];
+      line.append(el("b", "", `${x === k ? t.why.trap + " " : ""}${x.word} ${Math.round(x.s)}`), el("span", "", reason(x, clue, lexicon)), drop);
+      drop.innerHTML = TRASH; drop.title = t.refuse; drop.setAttribute("aria-label", t.refuseLink(x.word, clue.clue));
+      drop.onclick = () => refuse(word, lexicon.words[clue.id]);
       list.append(line);
     }
     d.append(h, list);

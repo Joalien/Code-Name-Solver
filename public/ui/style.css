@@ -60,7 +60,7 @@ a { color: inherit }
 #editBtn[aria-pressed="true"] { background: var(--mark); color: #17222b }
 #clues, .stack { display: grid; gap: 8px }
 .clue { display: grid; gap: 4px; width: 100%; text-align: left; padding: 12px 14px; font-weight: 400 }
-.clue[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--mark) }
+.clue.open { border: 1px solid var(--line); border-radius: 6px; background: var(--surface); box-shadow: 0 0 0 3px var(--mark) }
 .clue .head { display: flex; justify-content: space-between; gap: 12px; font: 700 30px/1.05 var(--display) }
 .clue .head span:first-child { min-width: 0; overflow-wrap: anywhere }
 .clue .words { font-weight: 600 }
@@ -102,6 +102,16 @@ nav, .card, .clue, h1, h2 { user-select: none; -webkit-user-select: none }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px }
 .check input { width: 22px; height: 22px; accent-color: var(--blue) }
 .whys { display: grid; gap: 8px; padding-top: 4px }
-.why { display: grid; gap: 1px; font-size: 14px }
+.why { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 1px; font-size: 14px }
+.why b, .why span { grid-column: 1 }
+.drop { grid-column: 2; grid-row: 1 / span 2; align-self: center; width: 44px; padding: 0; display: grid; place-items: center; color: var(--muted) }
 .why b { font-size: 16px }
 .why.trap { border-top: 1px solid var(--line); padding-top: 8px; color: var(--muted) }
+
+#refused { border-top: 1px solid var(--line); padding-top: 8px }
+#refused summary { cursor: pointer; padding: 10px 0; font-weight: 600 }
+#refused ul { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px }
+#refused li { display: flex; justify-content: space-between; align-items: center; gap: 12px; overflow-wrap: anywhere }
+#toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); width: min(420px, calc(100vw - 32px)); display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 8px; background: var(--action); color: var(--on-action); z-index: 5 }
+#toast[hidden] { display: none }
+#toast button { background: none; border-color: currentColor }

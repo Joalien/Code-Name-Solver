@@ -4,6 +4,7 @@ import { locateKey, readColors } from "../vision/colors.js";
 import { splitQuad } from "../vision/warp.js";
 import { readBoard, readWords } from "../vision/words.js";
 import { $, clueCard, el, say, store } from "./common.js";
+import { refuseLink } from "./corrections.js";
 import { framePhoto } from "./framer.js";
 import { EXAMPLE_WORDS, t } from "./texts.js";
 
@@ -69,13 +70,18 @@ function render() {
   $("editBtn").setAttribute("aria-pressed", editing);
   $("moreBtn").hidden = clues.length < shown || shown >= 20;
   $("clues").replaceChildren(...clues.map((c, i) => {
-    const d = clueCard(c, lexicon, i === selected, k => t.names[k.color]);
+    const d = clueCard(c, lexicon, i === selected, refuseLink, k => t.names[k.color]);
     d.onclick = () => { selected = i; render() };
     return d;
   }));
 }
 
-export function setBoardLexicon(lex) { lexicon = lex; solve() }
+// L'indice ouvert le reste s'il est encore proposé.
+export function setBoardLexicon(lex) {
+  const open = clues[selected]?.clue;
+  lexicon = lex; solve();
+  selected = Math.max(0, clues.findIndex(c => c.clue === open)); render();
+}
 
 // ---------- Photos ----------
 async function openPhoto(file) {

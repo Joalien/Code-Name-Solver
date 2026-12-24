@@ -2,6 +2,7 @@ import { Lexicon } from "../core/lexicon.js";
 import { READER_FILES } from "../vision/words.js";
 import { setBoardLexicon } from "./board.js";
 import { $, say, store } from "./common.js";
+import { setCorrectionsLexicon } from "./corrections.js";
 import { setListLexicon } from "./list.js";
 import { t } from "./texts.js";
 
@@ -18,9 +19,10 @@ openTab(store.read(TAB) === "list" ? "list" : "board");
 // ---------- Homophones : un seul réglage pour les deux onglets ----------
 const SOUNDS = "code-name-solver-sounds", boxes = document.querySelectorAll("[data-sounds]");
 let lexicon = null, sounds = store.read(SOUNDS) !== false;
+const refresh = () => { setBoardLexicon(lexicon); setListLexicon(lexicon) };
 function setSounds(on) {
   sounds = on; store.write(SOUNDS, on); boxes.forEach(b => b.checked = on);
-  if (lexicon) { lexicon.sounds = on; setBoardLexicon(lexicon); setListLexicon(lexicon) }
+  if (lexicon) { lexicon.sounds = on; refresh() }
 }
 boxes.forEach(b => b.onchange = () => setSounds(b.checked));
 
@@ -36,7 +38,7 @@ async function loadLexicon() {
   try {
     const [meta, vectors, links] = await Promise.all([get("mots.json").then(r => r.json()), ...["vecteurs.bin", "liens.bin"].map(f => get(f).then(r => r.arrayBuffer()))]);
     lexicon = new Lexicon(meta, new Int8Array(vectors), links);
-    setSounds(sounds); keepOffline();
+    setCorrectionsLexicon(lexicon, refresh); setSounds(sounds); keepOffline();
   } catch (e) { console.error(e); for (const id of ["status", "listStatus"]) say($(id), t.loadFailed, true) }
 }
 

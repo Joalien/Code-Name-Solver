@@ -98,6 +98,13 @@ test("une paire exclue ne relie plus ses deux mots, sans toucher aux autres lien
   for (const clue of ["armement", "casque"]) assert.ok(s("salade", clue) < 20, clue);
   assert.ok(s("salade", "tomate") > 50 && s("casque", "moto") > 50);
 });
+test("un lien jeté par le joueur disparaît dans les deux sens, et revient quand il le remet", () => {
+  const fr = load(), s = (word, clue) => fr.linkAt(fr.linksOf(fr.find(word)), fr.clueAt.get(fr.find(clue))).s, before = s("neige", "hiver");
+  fr.refuse([["neige", "hiver"], ["mot-disparu", "hiver"]]);
+  assert.equal(s("neige", "hiver"), 0); assert.equal(s("hiver", "neige"), 0); assert.ok(s("neige", "ski") > 40);
+  assert.ok(fr.link([{ word: "neige" }, { word: "glace" }], 8).every(c => c.clue !== "HIVER"));
+  fr.refuse([]); assert.equal(s("neige", "hiver"), before);
+});
 test("les mots du jeu qui manquaient à la base sont reconnus, « œ » compris", () => {
   const fr = load();
   for (const w of ["ALIEN", "ASTÉRIX", "KIWI", "MOLIÈRE", "SEPT", "ŒIL", "CŒUR", "NŒUD", "BŒUF"]) assert.ok(fr.find(w) >= 0, w);
