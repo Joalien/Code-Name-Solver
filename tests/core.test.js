@@ -10,7 +10,7 @@ import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "../public/ui/i18n.js";
 
 const load = l => {
-  const read = f => { const b = readFileSync(`public/lex/7/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/7/${l}.json`));
+  const read = f => { const b = readFileSync(`public/lex/8/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/8/${l}.json`));
   return new Lexicon(meta, new Int8Array(read(".bin")), meta.links ? read(".links.bin") : null);
 };
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
