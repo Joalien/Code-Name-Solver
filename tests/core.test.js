@@ -10,7 +10,7 @@ import { oneOff, snap } from "../public/vision/snap.js";
 import { EXAMPLE_WORDS, LANGS, texts } from "../public/ui/i18n.js";
 
 const load = l => {
-  const read = f => { const b = readFileSync(`public/lex/5/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/5/${l}.json`));
+  const read = f => { const b = readFileSync(`public/lex/6/${l}${f}`); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length) }, meta = JSON.parse(readFileSync(`public/lex/6/${l}.json`));
   return new Lexicon(meta, new Int8Array(read(".bin")), meta.links ? read(".links.bin") : null);
 };
 const colors = [..."NRBNBBRRNBRBBNBRBRNXNBRRN"];
@@ -66,7 +66,7 @@ test("le mode liste relie tous les mots et s'écarte des mots à éviter", () =>
   assert.deepEqual(fr.link([{ word: "ski", avoid: true }], 4), []);
 });
 test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", () => {
-  const fr = load("fr"), via = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], sense: row.senses[row.via[n]] } };
+  const fr = load("fr"), via = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], sense: fr.linkAt(row, n) } };
   assert.ok(via("souris", "ordinateur").s > 45 && via("souris", "chat").s > 45);
   assert.ok(via("cellule", "prison").s > 60 && via("cellule", "biologie").s > 60);
   assert.equal(via("mer", "famille").sense.via, "mère");
@@ -74,7 +74,7 @@ test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", 
   fr.sounds = false; assert.ok(via("mer", "famille").s < 15);
 });
 test("les mots de mêmes lettres comptent, des deux côtés du lien", () => {
-  const fr = load("fr"), path = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], ...fr.pathOf(row, n) } };
+  const fr = load("fr"), path = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], ...fr.linkAt(row, n) } };
   const drill = path("forêt", "fraise");
   assert.equal(drill.via, "foret"); assert.ok(drill.s > 24);
   assert.equal(path("forêt", "outil").via, "foret"); assert.equal(path("pêche", "confession").via, "péché");
@@ -86,6 +86,12 @@ test("les associations de joueurs comblent ce que le calcul ignore", () => {
   const fr = load("fr"), s = (word, clue) => fr.linksOf(fr.find(word)).score[fr.clues.indexOf(fr.find(clue))];
   for (const [word, clue] of [["fraise", "dentiste"], ["livre", "poids"], ["bar", "poisson"], ["mine", "crayon"], ["glace", "miroir"]]) assert.ok(s(word, clue) > 40, word + " / " + clue);
   assert.ok(s("avion", "fraise") < 10);
+});
+test("une expression relie ses deux mots, et rebondit surtout pour signaler un piège", () => {
+  const fr = load("fr"), at = (word, clue, wary) => fr.linkAt(fr.linksOf(fr.find(word)), fr.clues.indexOf(fr.find(clue)), wary);
+  assert.ok(at("avocat", "diable").s > 40);
+  assert.equal(at("masque", "hiver", true).via, "masque de ski");
+  assert.ok(at("masque", "hiver", true).s > 20 && at("masque", "hiver", false).s < 20);
 });
 test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
   for (const l of LANGS) {

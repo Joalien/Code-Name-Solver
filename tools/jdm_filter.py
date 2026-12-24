@@ -1,6 +1,6 @@
 """Réduit la relation « r_associated » de JeuxDeMots (domaine public) aux mots de notre base.
 
-curl -s https://www.jeuxdemots.org/JDM-LEXICALNET-FR/20260105-LEXICALNET-JEUXDEMOTS-R0.txt.zip | funzip | python3 tools/jdm_filter.py public/lex/5/fr.json > data/jdm/r0.tsv
+curl -s https://www.jeuxdemots.org/JDM-LEXICALNET-FR/20260105-LEXICALNET-JEUXDEMOTS-R0.txt.zip | funzip | python3 tools/jdm_filter.py public/lex/6/fr.json > data/jdm/r0.tsv
 """
 import html, html.entities, json, sys
 words = json.load(open(sys.argv[1], encoding="utf-8"))["mots"]
