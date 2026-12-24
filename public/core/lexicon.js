@@ -1,17 +1,20 @@
 import { norm, isLegal, rateClue, rateLink } from "./rules.js";
 
-const SENSE = .75, SOUND = .7;      // part gardée quand le lien passe par un autre sens, ou par un homophone
+const SENSE = .75, SOUND = .7, DOUBLE = .9;      // part gardée quand le lien passe par un autre sens, un homophone, un mot de mêmes lettres
 const CIRCLE = 45, TIE = .33;       // voisins examinés pour séparer les sens, et proximité qui les réunit
 
 // Base de proximité : un vecteur par mot, comparé par cosinus (0 = sans rapport, 100 = identique).
 export class Lexicon {
-  constructor({ dim, mots, indices, homophones = {} }, bytes) {
+  constructor({ dim, mots, indices, homophones = {}, doubles = [] }, bytes) {
     this.dim = dim; this.words = mots; this.homophones = homophones; this.index = new Map(); this.links = new Map(); this.meanings = new Map(); this.sounds = true;
     this.v = new Float32Array(bytes.length);
-    for (let i = 0; i < mots.length; i++) {
+    for (let i = 0; i < bytes.length / dim; i++) {
       let t = 0; for (let k = i * dim; k < (i + 1) * dim; k++) t += bytes[k] ** 2;
       t = Math.sqrt(t); for (let k = i * dim; k < (i + 1) * dim; k++) this.v[k] = bytes[k] / t;
     }
+    // Mots de mêmes lettres (FORÊT : foret ; FRAISE : fraiser). Leurs vecteurs suivent ceux des mots.
+    this.doubles = new Map();
+    doubles.forEach(([i, via], n) => this.doubles.set(i, [...this.doubles.get(i) ?? [], { vector: this.vector(mots.length + n), share: DOUBLE, via }]));
     this.clues = mots.map((_, i) => i).filter(i => indices[i] === "1");
     mots.forEach((w, i) => { for (const k of [w.toUpperCase(), norm(w)]) if (!this.index.has(k)) this.index.set(k, i) });
   }
@@ -23,7 +26,7 @@ export class Lexicon {
   near(a, b) { return Math.max(0, 100 * dot(this.vector(a), this.vector(b))) }
 
   // Les sens d'un mot : lui-même, puis chaque groupe de voisins qui ne se ressemblent pas entre eux
-  // (SOURIS : le rongeur, le clavier), puis les mots qui se prononcent pareil (MER : mère, maire).
+  // (SOURIS : le rongeur, le clavier), puis les mots de mêmes lettres, puis ceux qui se prononcent pareil (MER : mère, maire).
   senses(id) {
     if (this.meanings.has(id)) return this.meanings.get(id);
     const self = this.vector(id), word = this.words[id], list = [{ vector: self, share: 1, via: null }];
@@ -36,6 +39,7 @@ export class Lexicon {
       else groups.push({ sum: Float32Array.from(v), of: [k.i] });
     }
     if (groups.length > 1) for (const g of groups) if (g.of.length >= 2) list.push({ vector: unit(g.sum), share: SENSE, via: this.words[g.of[0]] });
+    list.push(...this.doubles.get(id) ?? []);
     for (const w of this.homophones[word] ?? []) list.push({ vector: this.vector(this.index.get(w.toUpperCase())), share: SOUND, via: w, sound: true });
     this.meanings.set(id, list);
     return list;
@@ -46,14 +50,22 @@ export class Lexicon {
     const key = id + (this.sounds ? "♪" : "");
     let row = this.links.get(key);
     if (!row) {
-      const senses = this.senses(id).filter(s => this.sounds || !s.sound), score = new Float32Array(this.clues.length), via = new Uint8Array(this.clues.length);
+      const senses = this.senses(id).filter(s => this.sounds || !s.sound), score = new Float32Array(this.clues.length), via = new Uint16Array(this.clues.length);
       this.clues.forEach((c, n) => {
-        const v = this.vector(c);
-        senses.forEach((s, k) => { const x = 100 * s.share * dot(s.vector, v); if (x > score[n]) { score[n] = x; via[n] = k } });
+        [{ vector: this.vector(c), share: 1 }, ...this.doubles.get(c) ?? []].forEach((v, m) => senses.forEach((s, k) => {
+          const x = 100 * s.share * v.share * dot(s.vector, v.vector);
+          if (x > score[n]) { score[n] = x; via[n] = m * 64 + k }
+        }));
       });
       this.links.set(key, row = { senses, score, via });
     }
     return row;
+  }
+
+  // Par quoi passe le lien entre un mot du plateau et le n-ième indice : { via, sound } côté mot, `clueVia` côté indice.
+  pathOf(row, n) {
+    const { via, sound } = row.senses[row.via[n] % 64], m = Math.floor(row.via[n] / 64);
+    return { via, sound, clueVia: m ? this.doubles.get(this.clues[n])[m - 1].via : null };
   }
 
   solve(cards, boardWords, team, style, count) {
@@ -66,17 +78,17 @@ export class Lexicon {
   rank(cards, boardWords, rate, count) {
     const known = cards.map(k => ({ ...k, id: this.find(k.word) })).filter(k => k.id >= 0), rows = known.map(k => this.linksOf(k.id));
     // Dire à voix haute un homophone d'un mot du plateau reviendrait à dire ce mot.
-    const forbidden = [...boardWords, ...known.flatMap(k => this.homophones[this.words[k.id]] ?? [])];
+    const forbidden = [...boardWords, ...known.flatMap(k => [...this.homophones[this.words[k.id]] ?? [], ...(this.doubles.get(k.id) ?? []).map(d => d.via)])];
     const rated = [];
     this.clues.forEach((id, n) => {
-      const r = rate(known.map((k, j) => ({ ...k, sense: rows[j].senses[rows[j].via[n]] })), rows.map(row => row.score[n]));
+      const r = rate(known.map((k, j) => ({ ...k, sense: this.pathOf(rows[j], n) })), rows.map(row => row.score[n]));
       if (r) rated.push({ ...r, id, clue: this.words[id].toUpperCase() });
     });
     rated.sort((a, b) => b.value - a.value);
     const kept = [];
     for (const c of rated) {
       if (kept.length === count) break;
-      if (isLegal(c.clue, forbidden) && !kept.some(k => this.near(k.id, c.id) > 65)) kept.push(c);
+      if (isLegal(c.clue, [...forbidden, ...kept.map(k => k.clue)]) && !kept.some(k => this.near(k.id, c.id) > 65)) kept.push(c);
     }
     return kept;
   }

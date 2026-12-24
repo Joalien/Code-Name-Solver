@@ -70,6 +70,15 @@ test("un mot se relie par n'importe lequel de ses sens, et par ses homophones", 
   assert.ok(fr.link([{ word: "mer" }], 20).every(c => !["MAIRE", "MÈRE"].includes(c.clue)));
   fr.sounds = false; assert.ok(via("mer", "famille").s < 15);
 });
+test("les mots de mêmes lettres comptent, des deux côtés du lien", () => {
+  const fr = load("fr"), path = (word, clue) => { const row = fr.linksOf(fr.find(word)), n = fr.clues.indexOf(fr.find(clue)); return { s: row.score[n], ...fr.pathOf(row, n) } };
+  const drill = path("forêt", "fraise");
+  assert.equal(drill.via, "foret"); assert.equal(drill.clueVia, "fraiser"); assert.ok(drill.s > 25);
+  assert.equal(path("forêt", "outil").via, "foret"); assert.equal(path("pêche", "confession").via, "péché");
+  assert.equal(path("forêt", "arbre").via, null);
+  const words = EXAMPLE_WORDS.fr.split(","), cards = words.map((word, i) => ({ word, color: colors[i], i }));
+  assert.equal(fr.solve(cards, words, "B", BOLD.mid, 8).find(c => c.clue === "FRAISE").threat.word, "FORÊT");
+});
 test("toutes les langues ont les mêmes textes et un exemple résolu", () => {
   for (const l of LANGS) {
     assert.deepEqual(Object.keys(texts(l)).sort(), Object.keys(texts("fr")).sort());

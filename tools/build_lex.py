@@ -3,7 +3,7 @@
 python3 tools/build_lex.py fr data/nb_fr.txt data/lexique.tsv public/lex
 python3 tools/build_lex.py en data/nb_en.txt data/en_50k.txt data/wn/dict public/lex
 """
-import csv, json, re, sys
+import csv, json, sys, unicodedata
 import numpy as np
 lang, nb, *lists, out = sys.argv[1:]
 CLUE_FREQ, WORD_FREQ, MAX = 2.0, 0.15, 30000   # fréquences par million de mots
@@ -45,6 +45,46 @@ def homophones_en(known):
     groups = [[w for w in g.split() if w in known] for g in HOMOPHONES_EN.split("|")]
     return {w: [x for x in g if x != w] for g in groups if len(g) > 1 for w in g}
 
+def bare(w): return "".join(c for c in unicodedata.normalize("NFD", w) if not unicodedata.combining(c))
+
+def doubles_fr(lexique, known):
+    """Autres mots écrits avec les mêmes lettres : accents près (forêt, foret), ou forme d'un verbe (fraise, fraiser)."""
+    nouns, forms, spelled = set(), {}, {}
+    with open(lexique, encoding="utf-8") as f:
+        for r in csv.DictReader(f, delimiter="\t"):
+            w, q = r["ortho"].lower(), float(r["freqlemfilms2"]) + float(r["freqlemlivres"])
+            if q < 1.5 or w not in known or r["lemme"] not in known: continue
+            if r["cgram"] in ("NOM", "ADJ") and r["nombre"] != "p": nouns.add(w); spelled.setdefault(bare(w), set()).add(w)
+            if r["cgram"] == "VER" and r["lemme"] != w: forms.setdefault(w, set()).add(r["lemme"])
+    return {w: (sorted(spelled[bare(w)] - {w}), sorted(forms.get(w, ()))) for w in nouns}
+
+def doubles_en(wordnet, known, clue):
+    """Formes irrégulières de verbes qui sont aussi des noms (saw, see ; rose, rise)."""
+    out = {}
+    with open(f"{wordnet}/verb.exc", encoding="utf-8") as f:
+        for line in f:
+            w, *verbs = line.split()
+            if w in known and w in clue: out[w] = ([], [v for v in verbs if v in known and v != w])
+    return out
+
+def double_senses(pairs, order, M):
+    """Un vecteur par double sens, tiré vers les voisins qui lui sont propres. Écarte ceux qui veulent dire la même chose."""
+    ix, rows, vectors = {w: i for i, w in enumerate(order)}, [], []
+    for w, (accents, verbs) in pairs.items():
+        own = M[ix[w]]
+        for d in dict.fromkeys(accents + verbs):
+            v = M[ix[d]]
+            if d in BLOCK or v @ own > .7: continue
+            # « fermé » n'apporte rien quand « fermer » est déjà là.
+            if d in accents and any(M[ix[x]] @ v > .6 for x in verbs): continue
+            kin = [d] + [d[:-2] + e for e in ("eur", "euse", "age") if d in verbs and d.endswith("er") and d[:-2] + e in ix]
+            v = M[[ix[k] for k in kin]].mean(0); v /= np.linalg.norm(v)
+            s, t = M @ v, M @ own
+            near = [i for i in np.argsort(-s)[:40] if s[i] > .35 and s[i] > t[i] + .1 and i != ix[w]][:10]
+            if near: v = v + M[near].mean(0); v /= np.linalg.norm(v)
+            rows.append([ix[w], d]); vectors.append(v)
+    return rows, np.array(vectors)
+
 def english(counts, wordnet):
     """Le mot compte comme nom ou adjectif si c'est son emploi le plus courant d'après WordNet."""
     use, total, freq, clue = {}, 0, {}, set()
@@ -81,10 +121,13 @@ order = order[:MAX]
 print("manquants (noms propres):", [p for p in PROPER if p.replace("_", " ") not in vec])
 print("mots:", len(order), "indices:", sum(w in clue for w in order))
 M = np.stack([vec[w] for w in order]); M /= np.linalg.norm(M, axis=1, keepdims=True)
-Q = np.round(M / np.abs(M).max(axis=1, keepdims=True) * 127).astype(np.int8)
-QN = Q / np.linalg.norm(Q, axis=1, keepdims=True)
-print("erreur max d'arrondi:", np.abs((QN[:300] @ QN[:300].T) - (M[:300] @ M[:300].T)).max())
-Q.tofile(f"{out}/{lang}.bin")
+pack = lambda V: np.round(V / np.abs(V).max(axis=1, keepdims=True) * 127).astype(np.int8)
+pairs = doubles_fr(lists[0], set(order)) if lang == "fr" else doubles_en(lists[1], set(order), clue)
+rows, extra = double_senses(pairs, order, M)
 same = homophones_fr(lists[0], set(order), freq) if lang == "fr" else homophones_en(set(order))
-print("homophones:", len(same), {w: same.get(w) for w in ("mer", "vert", "sun")})
-json.dump({"dim": M.shape[1], "homophones": same, "mots": order, "indices": "".join("1" if w in clue else "0" for w in order)}, open(f"{out}/{lang}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+written = {}
+for i, d in rows: written.setdefault(order[i], set()).add(d)
+same = {w: kept for w, o in same.items() if (kept := [x for x in o if x not in written.get(w, ())])}
+print("doubles sens:", len(rows), "homophones:", len(same))
+np.vstack([pack(M), pack(extra)]).tofile(f"{out}/{lang}.bin")   # les doubles sens suivent les mots
+json.dump({"dim": M.shape[1], "homophones": same, "doubles": rows, "mots": order, "indices": "".join("1" if w in clue else "0" for w in order)}, open(f"{out}/{lang}.json", "w"), ensure_ascii=False, separators=(",", ":"))

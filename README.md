@@ -6,7 +6,7 @@ Compagnon non officiel, sans lien avec l'éditeur du jeu.
 
 ## Organisation
 
-- `public/core/` : règles, note d'un indice, base de proximité, sens multiples d'un mot et homophones. Ne connaît ni l'affichage, ni les photos.
+- `public/core/` : règles, note d'un indice, base de proximité, sens multiples d'un mot, mots de mêmes lettres (forêt, foret) et homophones. Ne connaît ni l'affichage, ni les photos.
 - `public/vision/` : recherche de la grille 5×5 (`lattice.js`), redressement, couleurs, lecture des mots (Tesseract).
 - `public/ui/` : onglets Plateau et Liste, cadrage de secours, traductions.
 - `public/lex/` : une base de mots par langue, produite par `tools/build_lex.py`.
